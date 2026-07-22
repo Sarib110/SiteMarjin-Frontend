@@ -1,0 +1,31 @@
+import { apiClient } from "./client";
+
+export interface SignupResponse {
+  message: string;
+  slug: string;
+}
+
+export interface ConfirmResponse {
+  name: string;
+  slug: string;
+}
+
+export async function requestWorkspaceSignup(
+  companyName: string,
+  adminFullName: string,
+  adminEmail: string,
+  password: string,
+): Promise<SignupResponse> {
+  const { data } = await apiClient.post<SignupResponse>("/workspaces", {
+    company_name: companyName,
+    admin_full_name: adminFullName,
+    admin_email: adminEmail,
+    password,
+  });
+  return data;
+}
+
+export async function confirmWorkspaceSignup(token: string): Promise<ConfirmResponse> {
+  const { data } = await apiClient.get<ConfirmResponse>(`/workspaces/confirm/${token}`);
+  return data;
+}

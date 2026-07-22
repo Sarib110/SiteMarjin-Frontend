@@ -6,7 +6,7 @@ import { PageSpinner } from "./ui/Spinner";
 export function ProtectedRoute({ children }: { children: ReactNode }) {
   const { user, loading } = useAuth();
 
-  if (loading) return <PageSpinner />;
+  if (loading && !user) return <PageSpinner />;
   if (!user) return <Navigate to="/login" replace />;
   return <>{children}</>;
 }

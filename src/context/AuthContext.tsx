@@ -1,4 +1,4 @@
-import { createContext, useCallback, useContext, useEffect, useRef, useState, type ReactNode } from "react";
+import { createContext, useCallback, useContext, useEffect, useState, type ReactNode } from "react";
 import { fetchCurrentUser, login as loginRequest, type CurrentUser } from "../api/auth";
 import { clearSession, getToken, getWorkspaceSlug, setToken, setWorkspaceSlug } from "../api/session";
 import type { Permission } from "../types/api";
@@ -19,16 +19,24 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const [workspaceSlug, setWorkspaceSlugState] = useState<string | null>(getWorkspaceSlug());
   const [loading, setLoading] = useState(() => Boolean(getToken()));
 
-  const mounted = useRef(true);
-
   useEffect(() => {
+    let cancelled = false;
     if (!getToken()) return;
     fetchCurrentUser()
-      .then((current) => mounted.current && setUser(current))
-      .catch(() => mounted.current && (clearSession(), setUser(null)))
-      .finally(() => mounted.current && setLoading(false));
+      .then((current) => {
+        if (!cancelled) setUser(current);
+      })
+      .catch(() => {
+        if (!cancelled) {
+          clearSession();
+          setUser(null);
+        }
+      })
+      .finally(() => {
+        if (!cancelled) setLoading(false);
+      });
     return () => {
-      mounted.current = false;
+      cancelled = true;
     };
   }, []);
 
@@ -37,13 +45,16 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     setWorkspaceSlugState(slug);
     const { access_token } = await loginRequest(email, password);
     setToken(access_token);
-    setUser(await fetchCurrentUser());
+    const current = await fetchCurrentUser();
+    setUser(current);
+    setLoading(false);
   }, []);
 
   const signOut = useCallback(() => {
     clearSession();
     setWorkspaceSlugState(null);
     setUser(null);
+    setLoading(false);
   }, []);
 
   const hasPermission = useCallback(

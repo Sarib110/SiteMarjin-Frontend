@@ -4,6 +4,8 @@ import { AuthProvider } from "./context/AuthContext";
 import { ProtectedRoute } from "./components/ProtectedRoute";
 import { AppLayout } from "./components/layout/AppLayout";
 import { LoginPage } from "./pages/LoginPage";
+import { SignupPage } from "./pages/SignupPage";
+import { ConfirmWorkspacePage } from "./pages/ConfirmWorkspacePage";
 import { DashboardPage } from "./pages/DashboardPage";
 import { CostCodesPage } from "./pages/CostCodesPage";
 import { ProjectsPage } from "./pages/ProjectsPage";
@@ -19,6 +21,8 @@ function App() {
         <AuthProvider>
           <Routes>
             <Route path="/login" element={<LoginPage />} />
+            <Route path="/signup" element={<SignupPage />} />
+            <Route path="/confirm-workspace" element={<ConfirmWorkspacePage />} />
             <Route
               element={
                 <ProtectedRoute>
