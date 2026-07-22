@@ -1,0 +1,31 @@
+import { apiClient } from "./client";
+import type { Audited, Page } from "../types/api";
+
+export interface ActualCost extends Audited {
+  project_id: string;
+  cost_code_id: string;
+  commitment_id: string | null;
+  amount: string;
+  incurred_on: string;
+  description: string | null;
+}
+
+export interface RecordActualCostInput {
+  cost_code_id: string;
+  amount: string;
+  incurred_on: string;
+  commitment_id?: string;
+  description?: string;
+}
+
+export async function listActualCosts(projectId: string): Promise<Page<ActualCost>> {
+  const { data } = await apiClient.get<Page<ActualCost>>(`/projects/${projectId}/actual-costs`, {
+    params: { limit: 200 },
+  });
+  return data;
+}
+
+export async function recordActualCost(projectId: string, input: RecordActualCostInput): Promise<ActualCost> {
+  const { data } = await apiClient.post(`/projects/${projectId}/actual-costs`, input);
+  return data;
+}

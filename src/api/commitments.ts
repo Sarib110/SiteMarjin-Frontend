@@ -1,0 +1,69 @@
+import { apiClient } from "./client";
+import type { Audited, Page } from "../types/api";
+
+export type CommitmentType = "purchase_order" | "subcontract";
+export type CommitmentStatus = "draft" | "approved" | "closed" | "cancelled";
+
+export interface CommitmentLine {
+  id: string;
+  cost_code_id: string;
+  amount: string;
+  description: string | null;
+}
+
+export interface Commitment extends Audited {
+  project_id: string;
+  commitment_number: string;
+  commitment_type: CommitmentType;
+  vendor_name: string;
+  description: string | null;
+  status: CommitmentStatus;
+  total_amount: string;
+  lines: CommitmentLine[];
+}
+
+export interface CommitmentLineInput {
+  cost_code_id: string;
+  amount: string;
+  description?: string;
+}
+
+export interface CreateCommitmentInput {
+  commitment_number: string;
+  commitment_type: CommitmentType;
+  vendor_name: string;
+  description?: string;
+  lines: CommitmentLineInput[];
+}
+
+export async function listCommitments(projectId: string): Promise<Page<Commitment>> {
+  const { data } = await apiClient.get<Page<Commitment>>(`/projects/${projectId}/commitments`, {
+    params: { limit: 200 },
+  });
+  return data;
+}
+
+export async function getCommitment(id: string): Promise<Commitment> {
+  const { data } = await apiClient.get<Commitment>(`/commitments/${id}`);
+  return data;
+}
+
+export async function createCommitment(projectId: string, input: CreateCommitmentInput): Promise<Commitment> {
+  const { data } = await apiClient.post(`/projects/${projectId}/commitments`, input);
+  return data;
+}
+
+export async function approveCommitment(id: string): Promise<Commitment> {
+  const { data } = await apiClient.post(`/commitments/${id}/approve`);
+  return data;
+}
+
+export async function cancelCommitment(id: string): Promise<Commitment> {
+  const { data } = await apiClient.post(`/commitments/${id}/cancel`);
+  return data;
+}
+
+export async function closeCommitment(id: string): Promise<Commitment> {
+  const { data } = await apiClient.post(`/commitments/${id}/close`);
+  return data;
+}

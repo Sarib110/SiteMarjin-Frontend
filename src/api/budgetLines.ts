@@ -1,0 +1,52 @@
+import { apiClient } from "./client";
+import type { Audited, Page } from "../types/api";
+
+export interface BudgetLine extends Audited {
+  project_id: string;
+  cost_code_id: string;
+  original_amount: string;
+  current_amount: string;
+}
+
+export interface BudgetRevision {
+  id: string;
+  budget_line_id: string;
+  previous_amount: string;
+  new_amount: string;
+  reason: string | null;
+  created_at: string | null;
+  created_by: string | null;
+}
+
+export async function listBudgetLines(projectId: string): Promise<Page<BudgetLine>> {
+  const { data } = await apiClient.get<Page<BudgetLine>>(`/projects/${projectId}/budget-lines`, {
+    params: { limit: 200 },
+  });
+  return data;
+}
+
+export async function createBudgetLine(
+  projectId: string,
+  costCodeId: string,
+  originalAmount: string,
+): Promise<BudgetLine> {
+  const { data } = await apiClient.post(`/projects/${projectId}/budget-lines`, {
+    cost_code_id: costCodeId,
+    original_amount: originalAmount,
+  });
+  return data;
+}
+
+export async function reviseBudgetLine(
+  budgetLineId: string,
+  newAmount: string,
+  reason?: string,
+): Promise<BudgetLine> {
+  const { data } = await apiClient.post(`/budget-lines/${budgetLineId}/revise`, { new_amount: newAmount, reason });
+  return data;
+}
+
+export async function listBudgetRevisions(budgetLineId: string): Promise<BudgetRevision[]> {
+  const { data } = await apiClient.get<BudgetRevision[]>(`/budget-lines/${budgetLineId}/revisions`);
+  return data;
+}

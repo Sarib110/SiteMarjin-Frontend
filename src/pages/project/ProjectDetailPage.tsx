@@ -1,0 +1,79 @@
+import { useState } from "react";
+import { useParams, Link } from "react-router-dom";
+import { useQuery } from "@tanstack/react-query";
+import { ChevronLeft } from "lucide-react";
+import { getProject } from "../../api/projects";
+import { PageSpinner } from "../../components/ui/Spinner";
+import { Badge } from "../../components/ui/Badge";
+import { OverviewTab } from "./tabs/OverviewTab";
+import { BudgetTab } from "./tabs/BudgetTab";
+import { CommitmentsTab } from "./tabs/CommitmentsTab";
+import { ActualCostsTab } from "./tabs/ActualCostsTab";
+import { CostReportTab } from "./tabs/CostReportTab";
+
+const statusTone = { planning: "neutral", active: "success", on_hold: "warning", closed: "danger" } as const;
+
+const tabs = [
+  { key: "overview", label: "Overview" },
+  { key: "budget", label: "Budget" },
+  { key: "commitments", label: "Commitments" },
+  { key: "actuals", label: "Actual Costs" },
+  { key: "report", label: "Cost Report" },
+] as const;
+
+type TabKey = (typeof tabs)[number]["key"];
+
+export function ProjectDetailPage() {
+  const { projectId } = useParams<{ projectId: string }>();
+  const [tab, setTab] = useState<TabKey>("overview");
+
+  const query = useQuery({
+    queryKey: ["projects", projectId],
+    queryFn: () => getProject(projectId as string),
+    enabled: Boolean(projectId),
+  });
+
+  if (query.isLoading) return <PageSpinner />;
+  if (!query.data || !projectId) return <p className="text-sm text-danger">Project not found.</p>;
+
+  const project = query.data;
+
+  return (
+    <div>
+      <Link to="/projects" className="mb-4 inline-flex items-center gap-1 text-sm text-muted hover:text-primary">
+        <ChevronLeft className="h-4 w-4" /> Projects
+      </Link>
+
+      <div className="mb-6 flex items-center justify-between">
+        <div>
+          <div className="flex items-center gap-3">
+            <h1 className="text-xl font-semibold text-heading">{project.name}</h1>
+            <Badge tone={statusTone[project.status]}>{project.status.replace("_", " ")}</Badge>
+          </div>
+          <p className="mt-1 text-sm text-muted">{project.code}</p>
+        </div>
+      </div>
+
+      <div className="mb-6 flex gap-1 border-b border-border">
+        {tabs.map((item) => (
+          <button
+            key={item.key}
+            onClick={() => setTab(item.key)}
+            className={
+              "cursor-pointer border-b-2 px-3 py-2.5 text-sm font-medium transition-colors " +
+              (tab === item.key ? "border-primary text-primary" : "border-transparent text-muted hover:text-heading")
+            }
+          >
+            {item.label}
+          </button>
+        ))}
+      </div>
+
+      {tab === "overview" && <OverviewTab project={project} />}
+      {tab === "budget" && <BudgetTab projectId={projectId} />}
+      {tab === "commitments" && <CommitmentsTab projectId={projectId} />}
+      {tab === "actuals" && <ActualCostsTab projectId={projectId} />}
+      {tab === "report" && <CostReportTab projectId={projectId} />}
+    </div>
+  );
+}

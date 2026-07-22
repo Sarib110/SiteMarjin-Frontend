@@ -1,0 +1,116 @@
+import { useState, type FormEvent } from "react";
+import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { Plus } from "lucide-react";
+import { createCostCode, listCostCodes, updateCostCode } from "../api/costCodes";
+import { useAuth } from "../context/AuthContext";
+import { PageHeader } from "../components/ui/PageHeader";
+import { Button } from "../components/ui/Button";
+import { Input } from "../components/ui/Input";
+import { Modal } from "../components/ui/Modal";
+import { Badge } from "../components/ui/Badge";
+import { EmptyState } from "../components/ui/EmptyState";
+import { PageSpinner } from "../components/ui/Spinner";
+import { Table, Th, Td, Tr } from "../components/ui/Table";
+
+export function CostCodesPage() {
+  const { hasPermission } = useAuth();
+  const queryClient = useQueryClient();
+  const [open, setOpen] = useState(false);
+  const [code, setCode] = useState("");
+  const [name, setName] = useState("");
+  const [description, setDescription] = useState("");
+  const [error, setError] = useState("");
+
+  const query = useQuery({ queryKey: ["cost-codes"], queryFn: () => listCostCodes() });
+
+  const createMutation = useMutation({
+    mutationFn: () => createCostCode(code, name, description || undefined),
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ["cost-codes"] });
+      setOpen(false);
+      setCode("");
+      setName("");
+      setDescription("");
+    },
+    onError: (err: Error) => setError(err.message),
+  });
+
+  const toggleMutation = useMutation({
+    mutationFn: (params: { id: string; is_active: boolean }) => updateCostCode(params.id, { is_active: params.is_active }),
+    onSuccess: () => queryClient.invalidateQueries({ queryKey: ["cost-codes"] }),
+  });
+
+  function handleSubmit(event: FormEvent) {
+    event.preventDefault();
+    setError("");
+    createMutation.mutate();
+  }
+
+  if (query.isLoading) return <PageSpinner />;
+
+  const items = query.data?.items ?? [];
+
+  return (
+    <div>
+      <PageHeader
+        title="Cost Codes"
+        description="The catalog used to categorize budgets, commitments, change orders and actual costs."
+        actions={
+          hasPermission("cost_code.manage") && (
+            <Button onClick={() => setOpen(true)}>
+              <Plus className="h-4 w-4" /> New cost code
+            </Button>
+          )
+        }
+      />
+
+      {items.length === 0 ? (
+        <EmptyState message="No cost codes yet." />
+      ) : (
+        <Table>
+          <thead>
+            <tr>
+              <Th>Code</Th>
+              <Th>Name</Th>
+              <Th>Description</Th>
+              <Th>Status</Th>
+            </tr>
+          </thead>
+          <tbody>
+            {items.map((item) => (
+              <Tr key={item.id}>
+                <Td className="font-medium text-heading">{item.code}</Td>
+                <Td>{item.name}</Td>
+                <Td>{item.description ?? "—"}</Td>
+                <Td>
+                  {hasPermission("cost_code.manage") ? (
+                    <button
+                      onClick={() => toggleMutation.mutate({ id: item.id, is_active: !item.is_active })}
+                      className="cursor-pointer"
+                    >
+                      <Badge tone={item.is_active ? "success" : "neutral"}>{item.is_active ? "active" : "inactive"}</Badge>
+                    </button>
+                  ) : (
+                    <Badge tone={item.is_active ? "success" : "neutral"}>{item.is_active ? "active" : "inactive"}</Badge>
+                  )}
+                </Td>
+              </Tr>
+            ))}
+          </tbody>
+        </Table>
+      )}
+
+      <Modal open={open} title="New cost code" onClose={() => setOpen(false)}>
+        <form onSubmit={handleSubmit} className="flex flex-col gap-4">
+          <Input label="Code" placeholder="03-300" value={code} onChange={(e) => setCode(e.target.value)} required />
+          <Input label="Name" placeholder="Concrete" value={name} onChange={(e) => setName(e.target.value)} required />
+          <Input label="Description" value={description} onChange={(e) => setDescription(e.target.value)} />
+          {error && <p className="text-sm text-danger">{error}</p>}
+          <Button type="submit" disabled={createMutation.isPending} className="justify-center">
+            Create
+          </Button>
+        </form>
+      </Modal>
+    </div>
+  );
+}

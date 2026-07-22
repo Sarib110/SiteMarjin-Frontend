@@ -1,0 +1,24 @@
+import axios from "axios";
+import { getToken, getWorkspaceSlug } from "./session";
+import type { ApiErrorBody } from "../types/api";
+
+export const apiClient = axios.create({
+  baseURL: import.meta.env.VITE_API_BASE_URL ?? "http://localhost:8000/api/v1",
+});
+
+apiClient.interceptors.request.use((config) => {
+  const slug = getWorkspaceSlug();
+  const token = getToken();
+  if (slug) config.headers["X-Workspace-Slug"] = slug;
+  if (token) config.headers.Authorization = `Bearer ${token}`;
+  return config;
+});
+
+apiClient.interceptors.response.use(
+  (response) => response,
+  (error) => {
+    const body = error?.response?.data as ApiErrorBody | undefined;
+    const message = body?.error?.message ?? error?.message ?? "Something went wrong";
+    return Promise.reject(new Error(message));
+  },
+);

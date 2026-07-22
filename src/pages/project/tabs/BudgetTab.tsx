@@ -1,0 +1,187 @@
+import { useState, type FormEvent } from "react";
+import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { Plus, History } from "lucide-react";
+import { createBudgetLine, listBudgetLines, listBudgetRevisions, reviseBudgetLine } from "../../../api/budgetLines";
+import { listCostCodes } from "../../../api/costCodes";
+import { useAuth } from "../../../context/AuthContext";
+import { Button } from "../../../components/ui/Button";
+import { Input } from "../../../components/ui/Input";
+import { Modal } from "../../../components/ui/Modal";
+import { EmptyState } from "../../../components/ui/EmptyState";
+import { Table, Th, Td, Tr } from "../../../components/ui/Table";
+import { formatCurrency, formatDate } from "../../../lib/utils";
+
+export function BudgetTab({ projectId }: { projectId: string }) {
+  const { hasPermission } = useAuth();
+  const queryClient = useQueryClient();
+  const [createOpen, setCreateOpen] = useState(false);
+  const [reviseId, setReviseId] = useState<string | null>(null);
+  const [historyId, setHistoryId] = useState<string | null>(null);
+  const [costCodeId, setCostCodeId] = useState("");
+  const [amount, setAmount] = useState("");
+  const [reason, setReason] = useState("");
+  const [error, setError] = useState("");
+
+  const budgetLines = useQuery({ queryKey: ["budget-lines", projectId], queryFn: () => listBudgetLines(projectId) });
+  const costCodes = useQuery({ queryKey: ["cost-codes"], queryFn: () => listCostCodes() });
+  const revisions = useQuery({
+    queryKey: ["budget-revisions", historyId],
+    queryFn: () => listBudgetRevisions(historyId as string),
+    enabled: Boolean(historyId),
+  });
+
+  const invalidate = () => queryClient.invalidateQueries({ queryKey: ["budget-lines", projectId] });
+
+  const createMutation = useMutation({
+    mutationFn: () => createBudgetLine(projectId, costCodeId, amount),
+    onSuccess: () => {
+      invalidate();
+      setCreateOpen(false);
+      setCostCodeId("");
+      setAmount("");
+    },
+    onError: (err: Error) => setError(err.message),
+  });
+
+  const reviseMutation = useMutation({
+    mutationFn: () => reviseBudgetLine(reviseId as string, amount, reason || undefined),
+    onSuccess: () => {
+      invalidate();
+      setReviseId(null);
+      setAmount("");
+      setReason("");
+    },
+    onError: (err: Error) => setError(err.message),
+  });
+
+  function costCodeLabel(id: string) {
+    const match = costCodes.data?.items.find((c) => c.id === id);
+    return match ? `${match.code} · ${match.name}` : id;
+  }
+
+  const items = budgetLines.data?.items ?? [];
+
+  return (
+    <div>
+      <div className="mb-4 flex justify-end">
+        {hasPermission("budget.manage") && (
+          <Button onClick={() => setCreateOpen(true)}>
+            <Plus className="h-4 w-4" /> Add budget line
+          </Button>
+        )}
+      </div>
+
+      {items.length === 0 ? (
+        <EmptyState message="No budget lines yet." />
+      ) : (
+        <Table>
+          <thead>
+            <tr>
+              <Th>Cost code</Th>
+              <Th>Original</Th>
+              <Th>Current</Th>
+              <Th />
+            </tr>
+          </thead>
+          <tbody>
+            {items.map((line) => (
+              <Tr key={line.id}>
+                <Td className="font-medium text-heading">{costCodeLabel(line.cost_code_id)}</Td>
+                <Td>{formatCurrency(line.original_amount)}</Td>
+                <Td>{formatCurrency(line.current_amount)}</Td>
+                <Td className="flex justify-end gap-2">
+                  <button onClick={() => setHistoryId(line.id)} className="cursor-pointer text-muted hover:text-primary">
+                    <History className="h-4 w-4" />
+                  </button>
+                  {hasPermission("budget.manage") && (
+                    <button
+                      onClick={() => {
+                        setReviseId(line.id);
+                        setAmount(line.current_amount);
+                      }}
+                      className="cursor-pointer text-xs font-medium text-primary hover:underline"
+                    >
+                      Revise
+                    </button>
+                  )}
+                </Td>
+              </Tr>
+            ))}
+          </tbody>
+        </Table>
+      )}
+
+      <Modal open={createOpen} title="Add budget line" onClose={() => setCreateOpen(false)}>
+        <form
+          onSubmit={(event: FormEvent) => {
+            event.preventDefault();
+            setError("");
+            createMutation.mutate();
+          }}
+          className="flex flex-col gap-4"
+        >
+          <label className="flex flex-col gap-1.5 text-sm">
+            <span className="font-medium text-heading">Cost code</span>
+            <select
+              value={costCodeId}
+              onChange={(e) => setCostCodeId(e.target.value)}
+              required
+              className="rounded-lg border border-border bg-surface px-3 py-2 text-sm text-heading outline-none focus:border-primary"
+            >
+              <option value="" disabled>
+                Select a cost code
+              </option>
+              {costCodes.data?.items.map((code) => (
+                <option key={code.id} value={code.id}>
+                  {code.code} · {code.name}
+                </option>
+              ))}
+            </select>
+          </label>
+          <Input label="Original amount" type="number" step="0.01" value={amount} onChange={(e) => setAmount(e.target.value)} required />
+          {error && <p className="text-sm text-danger">{error}</p>}
+          <Button type="submit" disabled={createMutation.isPending} className="justify-center">
+            Create
+          </Button>
+        </form>
+      </Modal>
+
+      <Modal open={Boolean(reviseId)} title="Revise budget line" onClose={() => setReviseId(null)}>
+        <form
+          onSubmit={(event: FormEvent) => {
+            event.preventDefault();
+            setError("");
+            reviseMutation.mutate();
+          }}
+          className="flex flex-col gap-4"
+        >
+          <Input label="New amount" type="number" step="0.01" value={amount} onChange={(e) => setAmount(e.target.value)} required />
+          <Input label="Reason" value={reason} onChange={(e) => setReason(e.target.value)} />
+          {error && <p className="text-sm text-danger">{error}</p>}
+          <Button type="submit" disabled={reviseMutation.isPending} className="justify-center">
+            Save revision
+          </Button>
+        </form>
+      </Modal>
+
+      <Modal open={Boolean(historyId)} title="Revision history" onClose={() => setHistoryId(null)}>
+        {revisions.data?.length ? (
+          <ul className="flex flex-col gap-3 text-sm">
+            {revisions.data.map((revision) => (
+              <li key={revision.id} className="border-b border-border pb-2 last:border-0">
+                <p className="text-heading">
+                  {formatCurrency(revision.previous_amount)} → {formatCurrency(revision.new_amount)}
+                </p>
+                <p className="text-xs text-muted">
+                  {revision.reason ?? "No reason given"} · {formatDate(revision.created_at)}
+                </p>
+              </li>
+            ))}
+          </ul>
+        ) : (
+          <p className="text-sm text-muted">No revisions yet.</p>
+        )}
+      </Modal>
+    </div>
+  );
+}
