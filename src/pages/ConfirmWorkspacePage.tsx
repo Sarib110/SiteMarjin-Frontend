@@ -1,12 +1,11 @@
 import { useEffect, useRef, useState } from "react";
-import { Link, useSearchParams } from "react-router-dom";
-import { CheckCircle2, XCircle } from "lucide-react";
-import { confirmWorkspaceSignup } from "../api/workspaceSignup";
 import { PageSpinner } from "../components/ui/Spinner";
+import { confirmWorkspaceSignup } from "../api/workspaceSignup";
+import { getApexOrigin, workspaceOrigin } from "../lib/workspaceHost";
+import { CheckCircle2, XCircle } from "lucide-react";
 
 export function ConfirmWorkspacePage() {
-  const [searchParams] = useSearchParams();
-  const token = searchParams.get("token") ?? "";
+  const token = new URLSearchParams(window.location.search).get("token") ?? "";
   const started = useRef(false);
   const [status, setStatus] = useState<"loading" | "success" | "error">(token ? "loading" : "error");
   const [error, setError] = useState(token ? "" : "This confirmation link is missing its token");
@@ -36,9 +35,9 @@ export function ConfirmWorkspacePage() {
             <CheckCircle2 className="mx-auto mb-4 h-10 w-10 text-success" />
             <h1 className="mb-1 text-base font-semibold text-heading">Workspace activated</h1>
             <p className="mb-6 text-sm text-body">Your workspace is ready. Sign in to get started.</p>
-            <Link to={`/login?workspace=${slug}`} className="text-sm text-primary hover:underline">
+            <a href={`${workspaceOrigin(slug)}/login`} className="text-sm text-primary hover:underline">
               Go to sign in
-            </Link>
+            </a>
           </>
         )}
 
@@ -47,9 +46,9 @@ export function ConfirmWorkspacePage() {
             <XCircle className="mx-auto mb-4 h-10 w-10 text-danger" />
             <h1 className="mb-1 text-base font-semibold text-heading">Confirmation failed</h1>
             <p className="mb-6 text-sm text-body">{error}</p>
-            <Link to="/signup" className="text-sm text-primary hover:underline">
+            <a href={`${getApexOrigin()}/signup`} className="text-sm text-primary hover:underline">
               Try signing up again
-            </Link>
+            </a>
           </>
         )}
       </div>

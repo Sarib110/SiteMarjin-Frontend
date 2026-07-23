@@ -1,5 +1,6 @@
 import axios from "axios";
 import { getToken, getWorkspaceSlug } from "./session";
+import { getWorkspaceSlugFromHost } from "../lib/workspaceHost";
 import type { ApiErrorBody } from "../types/api";
 
 export const apiClient = axios.create({
@@ -7,7 +8,7 @@ export const apiClient = axios.create({
 });
 
 apiClient.interceptors.request.use((config) => {
-  const slug = getWorkspaceSlug();
+  const slug = getWorkspaceSlugFromHost() ?? getWorkspaceSlug();
   const token = getToken();
   if (slug) config.headers["X-Workspace-Slug"] = slug;
   if (token) config.headers.Authorization = `Bearer ${token}`;

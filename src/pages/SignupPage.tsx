@@ -1,11 +1,12 @@
-import { useState, type FormEvent } from "react";
-import { Link } from "react-router-dom";
+import { useEffect, useState, type FormEvent } from "react";
 import { Building2, MailCheck } from "lucide-react";
 import { requestWorkspaceSignup } from "../api/workspaceSignup";
 import { Button } from "../components/ui/Button";
 import { Input } from "../components/ui/Input";
+import { getApexOrigin, getWorkspaceSlugFromHost } from "../lib/workspaceHost";
 
 export function SignupPage() {
+  const hostSlug = getWorkspaceSlugFromHost();
   const [companyName, setCompanyName] = useState("");
   const [fullName, setFullName] = useState("");
   const [email, setEmail] = useState("");
@@ -13,13 +14,19 @@ export function SignupPage() {
   const [error, setError] = useState("");
   const [submitting, setSubmitting] = useState(false);
   const [sentTo, setSentTo] = useState("");
+  const [createdSlug, setCreatedSlug] = useState("");
+
+  useEffect(() => {
+    if (hostSlug) window.location.replace(`${getApexOrigin()}/signup`);
+  }, [hostSlug]);
 
   async function handleSubmit(event: FormEvent) {
     event.preventDefault();
     setError("");
     setSubmitting(true);
     try {
-      await requestWorkspaceSignup(companyName, fullName, email, password);
+      const result = await requestWorkspaceSignup(companyName, fullName, email, password);
+      setCreatedSlug(result.slug);
       setSentTo(email);
     } catch (err) {
       setError(err instanceof Error ? err.message : "Something went wrong");
@@ -28,6 +35,8 @@ export function SignupPage() {
     }
   }
 
+  if (hostSlug) return null;
+
   if (sentTo) {
     return (
       <div className="flex h-screen items-center justify-center bg-page">
@@ -35,12 +44,16 @@ export function SignupPage() {
           <MailCheck className="mx-auto mb-4 h-10 w-10 text-primary" />
           <h1 className="mb-1 text-base font-semibold text-heading">Check your email</h1>
           <p className="mb-6 text-sm text-body">
-            We sent a confirmation link to <span className="font-medium text-heading">{sentTo}</span>. Open it to
-            activate your workspace.
+            We sent a confirmation link to <span className="font-medium text-heading">{sentTo}</span>. After you
+            confirm, sign in at{" "}
+            <span className="font-medium text-heading">
+              {createdSlug}.localhost:{window.location.port || "5173"}
+            </span>
+            .
           </p>
-          <Link to="/login" className="text-sm text-primary hover:underline">
+          <a href={`${getApexOrigin()}/login`} className="text-sm text-primary hover:underline">
             Back to sign in
-          </Link>
+          </a>
         </div>
       </div>
     );
@@ -77,9 +90,9 @@ export function SignupPage() {
           </Button>
         </form>
 
-        <Link to="/login" className="mt-4 block w-full text-center text-xs text-muted hover:text-primary">
+        <a href={`${getApexOrigin()}/login`} className="mt-4 block w-full text-center text-xs text-muted hover:text-primary">
           Already have a workspace? Sign in
-        </Link>
+        </a>
       </div>
     </div>
   );
