@@ -13,7 +13,7 @@ body,
 }
 
 body {
-  font-family: system-ui, "Segoe UI", Roboto, sans-serif;
+  font-family: "Outfit", sans-serif;
   color: var(--color-text-body);
   background: var(--color-page);
   -webkit-font-smoothing: antialiased;

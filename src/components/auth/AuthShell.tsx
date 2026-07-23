@@ -1,0 +1,58 @@
+import type { ReactNode } from "react";
+import { Building2 } from "lucide-react";
+
+export function AuthShell({
+  title,
+  subtitle,
+  children,
+  footer,
+}: {
+  title: string;
+  subtitle: string;
+  children: ReactNode;
+  footer?: ReactNode;
+}) {
+  return (
+    <div className="flex min-h-full">
+      <aside className="relative hidden w-[44%] overflow-hidden bg-primary lg:flex lg:flex-col lg:justify-between lg:p-12">
+        <div className="pointer-events-none absolute -right-16 -top-16 h-64 w-64 rounded-full bg-white/10" />
+        <div className="pointer-events-none absolute -bottom-20 -left-10 h-72 w-72 rounded-full bg-white/10" />
+        <div className="relative flex items-center gap-3 text-inverse">
+          <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-white/15">
+            <Building2 className="h-5 w-5" strokeWidth={1.75} />
+          </div>
+          <span className="text-xl font-semibold tracking-tight">SiteMargin</span>
+        </div>
+        <div className="relative max-w-sm text-inverse">
+          <h2 className="mb-3 text-3xl font-semibold leading-tight tracking-tight">
+            Project cost control that stays ahead of the jobsite.
+          </h2>
+          <p className="text-sm leading-relaxed text-white/80">
+            Budgets, commitments, and actuals in one workspace — so every dollar on the project is accounted for.
+          </p>
+        </div>
+        <p className="relative text-xs text-white/55">© {new Date().getFullYear()} SiteMargin</p>
+      </aside>
+
+      <main className="flex flex-1 items-center justify-center bg-page px-4 py-10 sm:px-8">
+        <div className="w-full max-w-[420px]">
+          <div className="mb-8 flex items-center gap-2 lg:hidden">
+            <Building2 className="h-6 w-6 text-primary" strokeWidth={1.75} />
+            <span className="text-lg font-semibold tracking-tight text-heading">SiteMargin</span>
+          </div>
+
+          <div className="relative overflow-hidden rounded-2xl border border-border bg-surface p-8 shadow-[0_20px_50px_-28px_rgba(15,23,42,0.25)]">
+            <div className="pointer-events-none absolute -right-10 -top-10 h-28 w-28 rounded-full bg-primary/10 blur-2xl" />
+            <div className="relative mb-6">
+              <h1 className="text-xl font-semibold tracking-tight text-heading">{title}</h1>
+              <p className="mt-1 text-sm text-body">{subtitle}</p>
+            </div>
+            <div className="relative">{children}</div>
+          </div>
+
+          {footer && <div className="mt-6 text-center text-sm text-body">{footer}</div>}
+        </div>
+      </main>
+    </div>
+  );
+}

@@ -1,9 +1,10 @@
 import { useState, type FormEvent } from "react";
 import { useNavigate } from "react-router-dom";
-import { Building2 } from "lucide-react";
+import { Building2, Lock, LogIn, Mail } from "lucide-react";
 import { useAuth } from "../context/AuthContext";
+import { AuthShell } from "../components/auth/AuthShell";
+import { AuthField } from "../components/auth/AuthField";
 import { Button } from "../components/ui/Button";
-import { Input } from "../components/ui/Input";
 import { getApexOrigin, getWorkspaceSlugFromHost, workspaceOrigin } from "../lib/workspaceHost";
 
 export function LoginPage() {
@@ -36,52 +37,71 @@ export function LoginPage() {
   }
 
   return (
-    <div className="flex h-screen items-center justify-center bg-page">
-      <div className="w-full max-w-sm rounded-2xl border border-border bg-surface p-8 shadow-sm">
-        <div className="mb-6 flex items-center gap-2">
-          <Building2 className="h-6 w-6 text-primary" />
-          <span className="text-lg font-semibold text-heading">SiteMargin</span>
-        </div>
+    <AuthShell
+      title={hostSlug ? "Sign in" : "Open your workspace"}
+      subtitle={
+        hostSlug
+          ? `Continue to ${hostSlug}`
+          : "Enter your workspace name to go to its sign-in page."
+      }
+      footer={
+        <>
+          Don&apos;t have a workspace?{" "}
+          <a href={`${getApexOrigin()}/signup`} className="font-semibold text-primary hover:underline">
+            Create one
+          </a>
+        </>
+      }
+    >
+      {error && (
+        <p className="mb-4 rounded-xl border border-danger/20 bg-danger-subtle px-4 py-2.5 text-center text-xs text-danger">
+          {error}
+        </p>
+      )}
 
-        {hostSlug ? (
-          <>
-            <h1 className="mb-1 text-base font-semibold text-heading">Sign in</h1>
-            <p className="mb-6 text-sm text-body">
-              Workspace <span className="font-medium text-heading">{hostSlug}</span>
-            </p>
-            <form onSubmit={handleSubmit} className="flex flex-col gap-4">
-              <Input label="Email" type="email" value={email} onChange={(e) => setEmail(e.target.value)} required />
-              <Input label="Password" type="password" value={password} onChange={(e) => setPassword(e.target.value)} required />
-              {error && <p className="text-sm text-danger">{error}</p>}
-              <Button type="submit" disabled={submitting} className="justify-center">
-                Sign in
-              </Button>
-            </form>
-          </>
-        ) : (
-          <>
-            <h1 className="mb-1 text-base font-semibold text-heading">Open your workspace</h1>
-            <p className="mb-6 text-sm text-body">Enter the workspace name to continue to its sign-in page.</p>
-            <form onSubmit={handleSubmit} className="flex flex-col gap-4">
-              <Input
-                label="Workspace"
-                placeholder="acme"
-                value={workspace}
-                onChange={(e) => setWorkspace(e.target.value)}
-                required
-              />
-              {error && <p className="text-sm text-danger">{error}</p>}
-              <Button type="submit" disabled={submitting} className="justify-center">
-                Continue
-              </Button>
-            </form>
-          </>
-        )}
-
-        <a href={`${getApexOrigin()}/signup`} className="mt-4 block w-full text-center text-xs text-muted hover:text-primary">
-          Don't have a workspace? Create one
-        </a>
-      </div>
-    </div>
+      {hostSlug ? (
+        <form onSubmit={handleSubmit} className="flex flex-col gap-4" noValidate>
+          <AuthField
+            label="Email address"
+            icon={Mail}
+            type="email"
+            placeholder="you@company.com"
+            value={email}
+            onChange={(e) => setEmail(e.target.value)}
+            autoComplete="email"
+            required
+          />
+          <AuthField
+            label="Password"
+            icon={Lock}
+            type="password"
+            placeholder="Enter your password"
+            value={password}
+            onChange={(e) => setPassword(e.target.value)}
+            autoComplete="current-password"
+            required
+          />
+          <Button type="submit" disabled={submitting} className="mt-2 w-full justify-center rounded-xl py-2.5">
+            <LogIn className="h-4 w-4" />
+            {submitting ? "Signing in..." : "Sign in"}
+          </Button>
+        </form>
+      ) : (
+        <form onSubmit={handleSubmit} className="flex flex-col gap-4" noValidate>
+          <AuthField
+            label="Workspace"
+            icon={Building2}
+            placeholder="acme"
+            value={workspace}
+            onChange={(e) => setWorkspace(e.target.value)}
+            autoComplete="organization"
+            required
+          />
+          <Button type="submit" disabled={submitting} className="mt-2 w-full justify-center rounded-xl py-2.5">
+            Continue
+          </Button>
+        </form>
+      )}
+    </AuthShell>
   );
 }
