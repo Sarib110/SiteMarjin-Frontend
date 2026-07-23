@@ -15,6 +15,7 @@ import { Modal } from "../../components/ui/Modal";
 import { Button } from "../../components/ui/Button";
 import { Input } from "../../components/ui/Input";
 import { Badge } from "../../components/ui/Badge";
+import { CostTypeSelect } from "../../components/CostTypeSelect";
 import { formatCurrency } from "../../lib/utils";
 
 interface Props {
@@ -24,7 +25,7 @@ interface Props {
   onClose: () => void;
 }
 
-const emptyLine = (): ChangeOrderLineInput => ({ cost_code_id: "", amount: "", description: "" });
+const emptyLine = (): ChangeOrderLineInput => ({ cost_code_id: "", cost_type: "", amount: "", description: "" });
 
 export function CommitmentDetailModal({ commitmentId, projectId, costCodes, onClose }: Props) {
   const { hasPermission } = useAuth();
@@ -85,7 +86,9 @@ export function CommitmentDetailModal({ commitmentId, projectId, costCodes, onCl
         <ul className="flex flex-col gap-1.5 text-sm">
           {data.lines.map((line) => (
             <li key={line.id} className="flex justify-between">
-              <span className="text-body">{costCodeLabel(line.cost_code_id)}</span>
+              <span className="text-body">
+                {costCodeLabel(line.cost_code_id)} · <span className="capitalize">{line.cost_type}</span>
+              </span>
               <span className="text-heading">{formatCurrency(line.amount)}</span>
             </li>
           ))}
@@ -188,6 +191,13 @@ export function CommitmentDetailModal({ commitmentId, projectId, costCodes, onCl
                   </option>
                 ))}
               </select>
+              <CostTypeSelect
+                value={line.cost_type}
+                onChange={(value) =>
+                  setCoLines((prev) => prev.map((l, i) => (i === index ? { ...l, cost_type: value } : l)))
+                }
+                className="w-36 rounded-lg border border-border bg-surface px-3 py-2 text-sm text-heading outline-none focus:border-primary"
+              />
               <input
                 type="number"
                 step="0.01"

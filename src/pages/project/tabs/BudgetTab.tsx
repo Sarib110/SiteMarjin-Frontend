@@ -9,6 +9,7 @@ import { Input } from "../../../components/ui/Input";
 import { Modal } from "../../../components/ui/Modal";
 import { EmptyState } from "../../../components/ui/EmptyState";
 import { Table, Th, Td, Tr } from "../../../components/ui/Table";
+import { CostTypeSelect } from "../../../components/CostTypeSelect";
 import { formatCurrency, formatDate } from "../../../lib/utils";
 
 export function BudgetTab({ projectId }: { projectId: string }) {
@@ -18,6 +19,7 @@ export function BudgetTab({ projectId }: { projectId: string }) {
   const [reviseId, setReviseId] = useState<string | null>(null);
   const [historyId, setHistoryId] = useState<string | null>(null);
   const [costCodeId, setCostCodeId] = useState("");
+  const [costType, setCostType] = useState("");
   const [amount, setAmount] = useState("");
   const [reason, setReason] = useState("");
   const [error, setError] = useState("");
@@ -33,11 +35,12 @@ export function BudgetTab({ projectId }: { projectId: string }) {
   const invalidate = () => queryClient.invalidateQueries({ queryKey: ["budget-lines", projectId] });
 
   const createMutation = useMutation({
-    mutationFn: () => createBudgetLine(projectId, costCodeId, amount),
+    mutationFn: () => createBudgetLine(projectId, costCodeId, costType, amount),
     onSuccess: () => {
       invalidate();
       setCreateOpen(false);
       setCostCodeId("");
+      setCostType("");
       setAmount("");
     },
     onError: (err: Error) => setError(err.message),
@@ -78,6 +81,7 @@ export function BudgetTab({ projectId }: { projectId: string }) {
           <thead>
             <tr>
               <Th>Cost code</Th>
+              <Th>Cost type</Th>
               <Th>Original</Th>
               <Th>Current</Th>
               <Th />
@@ -87,6 +91,7 @@ export function BudgetTab({ projectId }: { projectId: string }) {
             {items.map((line) => (
               <Tr key={line.id}>
                 <Td className="font-medium text-heading">{costCodeLabel(line.cost_code_id)}</Td>
+                <Td className="capitalize">{line.cost_type}</Td>
                 <Td>{formatCurrency(line.original_amount)}</Td>
                 <Td>{formatCurrency(line.current_amount)}</Td>
                 <Td className="flex justify-end gap-2">
@@ -137,6 +142,10 @@ export function BudgetTab({ projectId }: { projectId: string }) {
                 </option>
               ))}
             </select>
+          </label>
+          <label className="flex flex-col gap-1.5 text-sm">
+            <span className="font-medium text-heading">Cost type</span>
+            <CostTypeSelect value={costType} onChange={setCostType} />
           </label>
           <Input label="Original amount" type="number" step="0.01" value={amount} onChange={(e) => setAmount(e.target.value)} required />
           {error && <p className="text-sm text-danger">{error}</p>}

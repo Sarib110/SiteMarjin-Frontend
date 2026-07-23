@@ -18,6 +18,7 @@ export function CostReportTab({ projectId }: { projectId: string }) {
       <thead>
         <tr>
           <Th>Cost code</Th>
+          <Th>Cost type</Th>
           <Th>Original budget</Th>
           <Th>Current budget</Th>
           <Th>Committed</Th>
@@ -28,10 +29,11 @@ export function CostReportTab({ projectId }: { projectId: string }) {
       </thead>
       <tbody>
         {lines.map((line) => (
-          <Tr key={line.cost_code_id}>
+          <Tr key={`${line.cost_code_id}-${line.cost_type}`}>
             <Td className="font-medium text-heading">
               {line.cost_code_code} · {line.cost_code_name}
             </Td>
+            <Td className="capitalize">{line.cost_type}</Td>
             <Td>{formatCurrency(line.original_budget)}</Td>
             <Td>{formatCurrency(line.current_budget)}</Td>
             <Td>{formatCurrency(line.committed)}</Td>

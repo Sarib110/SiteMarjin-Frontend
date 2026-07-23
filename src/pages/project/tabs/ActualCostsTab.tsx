@@ -9,6 +9,7 @@ import { Input } from "../../../components/ui/Input";
 import { Modal } from "../../../components/ui/Modal";
 import { EmptyState } from "../../../components/ui/EmptyState";
 import { Table, Th, Td, Tr } from "../../../components/ui/Table";
+import { CostTypeSelect } from "../../../components/CostTypeSelect";
 import { formatCurrency, formatDate } from "../../../lib/utils";
 
 export function ActualCostsTab({ projectId }: { projectId: string }) {
@@ -16,6 +17,7 @@ export function ActualCostsTab({ projectId }: { projectId: string }) {
   const queryClient = useQueryClient();
   const [open, setOpen] = useState(false);
   const [costCodeId, setCostCodeId] = useState("");
+  const [costType, setCostType] = useState("");
   const [amount, setAmount] = useState("");
   const [incurredOn, setIncurredOn] = useState("");
   const [description, setDescription] = useState("");
@@ -26,11 +28,18 @@ export function ActualCostsTab({ projectId }: { projectId: string }) {
 
   const createMutation = useMutation({
     mutationFn: () =>
-      recordActualCost(projectId, { cost_code_id: costCodeId, amount, incurred_on: incurredOn, description: description || undefined }),
+      recordActualCost(projectId, {
+        cost_code_id: costCodeId,
+        cost_type: costType,
+        amount,
+        incurred_on: incurredOn,
+        description: description || undefined,
+      }),
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ["actual-costs", projectId] });
       setOpen(false);
       setCostCodeId("");
+      setCostType("");
       setAmount("");
       setIncurredOn("");
       setDescription("");
@@ -62,6 +71,7 @@ export function ActualCostsTab({ projectId }: { projectId: string }) {
           <thead>
             <tr>
               <Th>Cost code</Th>
+              <Th>Cost type</Th>
               <Th>Amount</Th>
               <Th>Incurred on</Th>
               <Th>Description</Th>
@@ -71,6 +81,7 @@ export function ActualCostsTab({ projectId }: { projectId: string }) {
             {items.map((entry) => (
               <Tr key={entry.id}>
                 <Td className="font-medium text-heading">{costCodeLabel(entry.cost_code_id)}</Td>
+                <Td className="capitalize">{entry.cost_type}</Td>
                 <Td>{formatCurrency(entry.amount)}</Td>
                 <Td>{formatDate(entry.incurred_on)}</Td>
                 <Td>{entry.description ?? "—"}</Td>
@@ -106,6 +117,10 @@ export function ActualCostsTab({ projectId }: { projectId: string }) {
                 </option>
               ))}
             </select>
+          </label>
+          <label className="flex flex-col gap-1.5 text-sm">
+            <span className="font-medium text-heading">Cost type</span>
+            <CostTypeSelect value={costType} onChange={setCostType} />
           </label>
           <Input label="Amount" type="number" step="0.01" value={amount} onChange={(e) => setAmount(e.target.value)} required />
           <Input label="Incurred on" type="date" value={incurredOn} onChange={(e) => setIncurredOn(e.target.value)} required />

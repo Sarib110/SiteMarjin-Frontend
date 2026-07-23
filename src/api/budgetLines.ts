@@ -4,6 +4,7 @@ import type { Audited, Page } from "../types/api";
 export interface BudgetLine extends Audited {
   project_id: string;
   cost_code_id: string;
+  cost_type: string;
   original_amount: string;
   current_amount: string;
 }
@@ -28,10 +29,12 @@ export async function listBudgetLines(projectId: string): Promise<Page<BudgetLin
 export async function createBudgetLine(
   projectId: string,
   costCodeId: string,
+  costType: string,
   originalAmount: string,
 ): Promise<BudgetLine> {
   const { data } = await apiClient.post(`/projects/${projectId}/budget-lines`, {
     cost_code_id: costCodeId,
+    cost_type: costType,
     original_amount: originalAmount,
   });
   return data;

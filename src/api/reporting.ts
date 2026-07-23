@@ -4,6 +4,7 @@ export interface CostReportLine {
   cost_code_id: string;
   cost_code_code: string;
   cost_code_name: string;
+  cost_type: string;
   original_budget: string;
   current_budget: string;
   committed: string;

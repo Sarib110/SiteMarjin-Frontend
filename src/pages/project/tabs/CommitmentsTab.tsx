@@ -16,6 +16,7 @@ import { Modal } from "../../../components/ui/Modal";
 import { Badge } from "../../../components/ui/Badge";
 import { EmptyState } from "../../../components/ui/EmptyState";
 import { Table, Th, Td, Tr } from "../../../components/ui/Table";
+import { CostTypeSelect } from "../../../components/CostTypeSelect";
 import { formatCurrency } from "../../../lib/utils";
 import { CommitmentDetailModal } from "../CommitmentDetailModal";
 
@@ -26,7 +27,7 @@ const statusTone: Record<CommitmentStatus, "neutral" | "success" | "warning" | "
   cancelled: "danger",
 };
 
-const emptyLine = (): CommitmentLineInput => ({ cost_code_id: "", amount: "", description: "" });
+const emptyLine = (): CommitmentLineInput => ({ cost_code_id: "", cost_type: "", amount: "", description: "" });
 
 export function CommitmentsTab({ projectId }: { projectId: string }) {
   const { hasPermission } = useAuth();
@@ -142,6 +143,11 @@ export function CommitmentsTab({ projectId }: { projectId: string }) {
                     </option>
                   ))}
                 </select>
+                <CostTypeSelect
+                  value={line.cost_type}
+                  onChange={(value) => updateLine(index, { cost_type: value })}
+                  className="w-36 rounded-lg border border-border bg-surface px-3 py-2 text-sm text-heading outline-none focus:border-primary"
+                />
                 <input
                   type="number"
                   step="0.01"
@@ -149,7 +155,7 @@ export function CommitmentsTab({ projectId }: { projectId: string }) {
                   value={line.amount}
                   onChange={(e) => updateLine(index, { amount: e.target.value })}
                   required
-                  className="w-32 rounded-lg border border-border bg-surface px-3 py-2 text-sm text-heading outline-none focus:border-primary"
+                  className="w-28 rounded-lg border border-border bg-surface px-3 py-2 text-sm text-heading outline-none focus:border-primary"
                 />
                 <button
                   type="button"

@@ -6,6 +6,7 @@ export type ChangeOrderStatus = "pending" | "approved" | "rejected";
 export interface ChangeOrderLine {
   id: string;
   cost_code_id: string;
+  cost_type: string;
   amount: string;
   description: string | null;
 }
@@ -21,6 +22,7 @@ export interface ChangeOrder extends Audited {
 
 export interface ChangeOrderLineInput {
   cost_code_id: string;
+  cost_type: string;
   amount: string;
   description?: string;
 }

@@ -7,6 +7,7 @@ export type CommitmentStatus = "draft" | "approved" | "closed" | "cancelled";
 export interface CommitmentLine {
   id: string;
   cost_code_id: string;
+  cost_type: string;
   amount: string;
   description: string | null;
 }
@@ -24,6 +25,7 @@ export interface Commitment extends Audited {
 
 export interface CommitmentLineInput {
   cost_code_id: string;
+  cost_type: string;
   amount: string;
   description?: string;
 }
