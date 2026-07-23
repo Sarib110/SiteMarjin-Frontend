@@ -1,14 +1,15 @@
 import { useState, type FormEvent } from "react";
-import { useNavigate } from "react-router-dom";
+import { Navigate, useNavigate } from "react-router-dom";
 import { Building2, Lock, LogIn, Mail } from "lucide-react";
 import { useAuth } from "../context/AuthContext";
 import { AuthShell } from "../components/auth/AuthShell";
 import { AuthField } from "../components/auth/AuthField";
 import { Button } from "../components/ui/Button";
+import { PageSpinner } from "../components/ui/Spinner";
 import { getApexOrigin, getWorkspaceSlugFromHost, workspaceOrigin } from "../lib/workspaceHost";
 
 export function LoginPage() {
-  const { signIn } = useAuth();
+  const { signIn, user, loading } = useAuth();
   const navigate = useNavigate();
   const hostSlug = getWorkspaceSlugFromHost();
   const [workspace, setWorkspace] = useState("");
@@ -16,6 +17,18 @@ export function LoginPage() {
   const [password, setPassword] = useState("");
   const [error, setError] = useState("");
   const [submitting, setSubmitting] = useState(false);
+
+  if (hostSlug && loading) {
+    return (
+      <div className="flex h-screen items-center justify-center bg-page">
+        <PageSpinner />
+      </div>
+    );
+  }
+
+  if (hostSlug && user) {
+    return <Navigate to="/" replace />;
+  }
 
   async function handleSubmit(event: FormEvent) {
     event.preventDefault();

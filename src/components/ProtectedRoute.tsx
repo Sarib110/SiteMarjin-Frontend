@@ -9,7 +9,7 @@ export function ProtectedRoute({ children }: { children: ReactNode }) {
   const hostSlug = getWorkspaceSlugFromHost();
 
   if (!hostSlug) return <Navigate to="/login" replace />;
-  if (loading && !user) return <PageSpinner />;
+  if (loading) return <PageSpinner />;
   if (!user) return <Navigate to="/login" replace />;
   return <>{children}</>;
 }

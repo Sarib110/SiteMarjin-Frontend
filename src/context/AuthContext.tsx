@@ -1,6 +1,7 @@
 import { createContext, useCallback, useContext, useEffect, useState, type ReactNode } from "react";
 import { fetchCurrentUser, login as loginRequest, type CurrentUser } from "../api/auth";
-import { clearSession, getToken, getWorkspaceSlug, setToken, setWorkspaceSlug } from "../api/session";
+import { ApiError } from "../api/client";
+import { clearToken, getToken, getWorkspaceSlug, setToken, setWorkspaceSlug } from "../api/session";
 import { getWorkspaceSlugFromHost } from "../lib/workspaceHost";
 import type { Permission } from "../types/api";
 
@@ -27,17 +28,19 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   useEffect(() => {
     const hostSlug = getWorkspaceSlugFromHost();
     if (hostSlug) setWorkspaceSlug(hostSlug);
+    const token = getToken();
+    if (!token) return;
     let cancelled = false;
-    if (!getToken()) return;
     fetchCurrentUser()
       .then((current) => {
         if (!cancelled) setUser(current);
       })
-      .catch(() => {
-        if (!cancelled) {
-          clearSession();
+      .catch((err) => {
+        if (cancelled) return;
+        const unauthorized = err instanceof ApiError && err.status === 401;
+        if (unauthorized) {
+          clearToken();
           setUser(null);
-          if (hostSlug) setWorkspaceSlug(hostSlug);
         }
       })
       .finally(() => {
@@ -60,9 +63,9 @@ export function AuthProvider({ children }: { children: ReactNode }) {
 
   const signOut = useCallback(() => {
     const hostSlug = getWorkspaceSlugFromHost();
-    clearSession();
-    if (hostSlug) setWorkspaceSlug(hostSlug);
+    clearToken();
     setWorkspaceSlugState(hostSlug);
+    if (hostSlug) setWorkspaceSlug(hostSlug);
     setUser(null);
     setLoading(false);
   }, []);
