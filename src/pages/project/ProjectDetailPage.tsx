@@ -6,6 +6,7 @@ import { getProject } from "../../api/projects";
 import { PageSpinner } from "../../components/ui/Spinner";
 import { Badge } from "../../components/ui/Badge";
 import { OverviewTab } from "./tabs/OverviewTab";
+import { WbsTab } from "./tabs/WbsTab";
 import { BudgetTab } from "./tabs/BudgetTab";
 import { CommitmentsTab } from "./tabs/CommitmentsTab";
 import { ActualCostsTab } from "./tabs/ActualCostsTab";
@@ -15,6 +16,7 @@ const statusTone = { planning: "neutral", active: "success", on_hold: "warning",
 
 const tabs = [
   { key: "overview", label: "Overview" },
+  { key: "wbs", label: "WBS" },
   { key: "budget", label: "Budget" },
   { key: "commitments", label: "Commitments" },
   { key: "actuals", label: "Actual Costs" },
@@ -70,6 +72,7 @@ export function ProjectDetailPage() {
       </div>
 
       {tab === "overview" && <OverviewTab project={project} />}
+      {tab === "wbs" && <WbsTab projectId={projectId} />}
       {tab === "budget" && <BudgetTab projectId={projectId} />}
       {tab === "commitments" && <CommitmentsTab projectId={projectId} />}
       {tab === "actuals" && <ActualCostsTab projectId={projectId} />}
