@@ -20,6 +20,8 @@ export function CostReportTab({ projectId }: { projectId: string }) {
           <Th>WBS</Th>
           <Th>Cost code</Th>
           <Th>Cost type</Th>
+          <Th>Qty</Th>
+          <Th>Unit</Th>
           <Th>Original budget</Th>
           <Th>Current budget</Th>
           <Th>Committed</Th>
@@ -38,6 +40,8 @@ export function CostReportTab({ projectId }: { projectId: string }) {
               {line.cost_code_code} · {line.cost_code_name}
             </Td>
             <Td className="capitalize">{line.cost_type}</Td>
+            <Td>{line.wbs_node_id ? line.budget_quantity : "—"}</Td>
+            <Td>{line.unit || "—"}</Td>
             <Td>{formatCurrency(line.original_budget)}</Td>
             <Td>{formatCurrency(line.current_budget)}</Td>
             <Td>{formatCurrency(line.committed)}</Td>

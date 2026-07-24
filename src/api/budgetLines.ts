@@ -6,6 +6,8 @@ export interface BudgetLine extends Audited {
   wbs_node_id: string;
   cost_code_id: string;
   cost_type: string;
+  quantity: string;
+  unit: string;
   original_amount: string;
   current_amount: string;
 }
@@ -32,12 +34,16 @@ export async function createBudgetLine(
   wbsNodeId: string,
   costCodeId: string,
   costType: string,
+  quantity: string,
+  unit: string,
   originalAmount: string,
 ): Promise<BudgetLine> {
   const { data } = await apiClient.post(`/projects/${projectId}/budget-lines`, {
     wbs_node_id: wbsNodeId,
     cost_code_id: costCodeId,
     cost_type: costType,
+    quantity,
+    unit,
     original_amount: originalAmount,
   });
   return data;
@@ -47,8 +53,13 @@ export async function reviseBudgetLine(
   budgetLineId: string,
   newAmount: string,
   reason?: string,
+  quantity?: string,
 ): Promise<BudgetLine> {
-  const { data } = await apiClient.post(`/budget-lines/${budgetLineId}/revise`, { new_amount: newAmount, reason });
+  const { data } = await apiClient.post(`/budget-lines/${budgetLineId}/revise`, {
+    new_amount: newAmount,
+    reason,
+    quantity: quantity || undefined,
+  });
   return data;
 }
 
