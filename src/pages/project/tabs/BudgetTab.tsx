@@ -3,6 +3,7 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { Plus, History } from "lucide-react";
 import { createBudgetLine, listBudgetLines, listBudgetRevisions, reviseBudgetLine } from "../../../api/budgetLines";
 import { listCostCodes } from "../../../api/costCodes";
+import { listWbsNodes } from "../../../api/wbsNodes";
 import { useAuth } from "../../../context/AuthContext";
 import { Button } from "../../../components/ui/Button";
 import { Input } from "../../../components/ui/Input";
@@ -18,6 +19,7 @@ export function BudgetTab({ projectId }: { projectId: string }) {
   const [createOpen, setCreateOpen] = useState(false);
   const [reviseId, setReviseId] = useState<string | null>(null);
   const [historyId, setHistoryId] = useState<string | null>(null);
+  const [wbsNodeId, setWbsNodeId] = useState("");
   const [costCodeId, setCostCodeId] = useState("");
   const [costType, setCostType] = useState("");
   const [amount, setAmount] = useState("");
@@ -26,19 +28,23 @@ export function BudgetTab({ projectId }: { projectId: string }) {
 
   const budgetLines = useQuery({ queryKey: ["budget-lines", projectId], queryFn: () => listBudgetLines(projectId) });
   const costCodes = useQuery({ queryKey: ["cost-codes"], queryFn: () => listCostCodes() });
+  const wbsNodes = useQuery({ queryKey: ["wbs-nodes", projectId], queryFn: () => listWbsNodes(projectId) });
   const revisions = useQuery({
     queryKey: ["budget-revisions", historyId],
     queryFn: () => listBudgetRevisions(historyId as string),
     enabled: Boolean(historyId),
   });
 
+  const activeWbs = (wbsNodes.data?.items ?? []).filter((node) => node.is_active);
+
   const invalidate = () => queryClient.invalidateQueries({ queryKey: ["budget-lines", projectId] });
 
   const createMutation = useMutation({
-    mutationFn: () => createBudgetLine(projectId, costCodeId, costType, amount),
+    mutationFn: () => createBudgetLine(projectId, wbsNodeId, costCodeId, costType, amount),
     onSuccess: () => {
       invalidate();
       setCreateOpen(false);
+      setWbsNodeId("");
       setCostCodeId("");
       setCostType("");
       setAmount("");
@@ -62,6 +68,11 @@ export function BudgetTab({ projectId }: { projectId: string }) {
     return match ? `${match.code} · ${match.name}` : id;
   }
 
+  function wbsLabel(id: string) {
+    const match = wbsNodes.data?.items.find((node) => node.id === id);
+    return match ? `${match.code} · ${match.name}` : id;
+  }
+
   const items = budgetLines.data?.items ?? [];
 
   return (
@@ -80,6 +91,7 @@ export function BudgetTab({ projectId }: { projectId: string }) {
         <Table>
           <thead>
             <tr>
+              <Th>WBS</Th>
               <Th>Cost code</Th>
               <Th>Cost type</Th>
               <Th>Original</Th>
@@ -90,7 +102,8 @@ export function BudgetTab({ projectId }: { projectId: string }) {
           <tbody>
             {items.map((line) => (
               <Tr key={line.id}>
-                <Td className="font-medium text-heading">{costCodeLabel(line.cost_code_id)}</Td>
+                <Td className="font-medium text-heading">{wbsLabel(line.wbs_node_id)}</Td>
+                <Td>{costCodeLabel(line.cost_code_id)}</Td>
                 <Td className="capitalize">{line.cost_type}</Td>
                 <Td>{formatCurrency(line.original_amount)}</Td>
                 <Td>{formatCurrency(line.current_amount)}</Td>
@@ -125,6 +138,30 @@ export function BudgetTab({ projectId }: { projectId: string }) {
           }}
           className="flex flex-col gap-4"
         >
+          {activeWbs.length === 0 ? (
+            <p className="rounded-lg border border-warning/30 bg-warning-subtle px-3 py-2 text-sm text-heading">
+              No WBS nodes yet. Create them under the WBS tab first.
+            </p>
+          ) : (
+            <label className="flex flex-col gap-1.5 text-sm">
+              <span className="font-medium text-heading">WBS</span>
+              <select
+                value={wbsNodeId}
+                onChange={(e) => setWbsNodeId(e.target.value)}
+                required
+                className="rounded-lg border border-border bg-surface px-3 py-2 text-sm text-heading outline-none focus:border-primary"
+              >
+                <option value="" disabled>
+                  Select a WBS node
+                </option>
+                {activeWbs.map((node) => (
+                  <option key={node.id} value={node.id}>
+                    {node.code} · {node.name}
+                  </option>
+                ))}
+              </select>
+            </label>
+          )}
           <label className="flex flex-col gap-1.5 text-sm">
             <span className="font-medium text-heading">Cost code</span>
             <select
@@ -147,9 +184,20 @@ export function BudgetTab({ projectId }: { projectId: string }) {
             <span className="font-medium text-heading">Cost type</span>
             <CostTypeSelect value={costType} onChange={setCostType} />
           </label>
-          <Input label="Original amount" type="number" step="0.01" value={amount} onChange={(e) => setAmount(e.target.value)} required />
+          <Input
+            label="Original amount"
+            type="number"
+            step="0.01"
+            value={amount}
+            onChange={(e) => setAmount(e.target.value)}
+            required
+          />
           {error && <p className="text-sm text-danger">{error}</p>}
-          <Button type="submit" disabled={createMutation.isPending} className="justify-center">
+          <Button
+            type="submit"
+            disabled={createMutation.isPending || activeWbs.length === 0}
+            className="justify-center"
+          >
             Create
           </Button>
         </form>
@@ -164,7 +212,14 @@ export function BudgetTab({ projectId }: { projectId: string }) {
           }}
           className="flex flex-col gap-4"
         >
-          <Input label="New amount" type="number" step="0.01" value={amount} onChange={(e) => setAmount(e.target.value)} required />
+          <Input
+            label="New amount"
+            type="number"
+            step="0.01"
+            value={amount}
+            onChange={(e) => setAmount(e.target.value)}
+            required
+          />
           <Input label="Reason" value={reason} onChange={(e) => setReason(e.target.value)} />
           {error && <p className="text-sm text-danger">{error}</p>}
           <Button type="submit" disabled={reviseMutation.isPending} className="justify-center">

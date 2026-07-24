@@ -17,6 +17,7 @@ export function CostReportTab({ projectId }: { projectId: string }) {
     <Table>
       <thead>
         <tr>
+          <Th>WBS</Th>
           <Th>Cost code</Th>
           <Th>Cost type</Th>
           <Th>Original budget</Th>
@@ -29,8 +30,11 @@ export function CostReportTab({ projectId }: { projectId: string }) {
       </thead>
       <tbody>
         {lines.map((line) => (
-          <Tr key={`${line.cost_code_id}-${line.cost_type}`}>
+          <Tr key={`${line.wbs_node_id ?? "none"}-${line.cost_code_id}-${line.cost_type}`}>
             <Td className="font-medium text-heading">
+              {line.wbs_node_id ? `${line.wbs_code} · ${line.wbs_name}` : "Unassigned"}
+            </Td>
+            <Td>
               {line.cost_code_code} · {line.cost_code_name}
             </Td>
             <Td className="capitalize">{line.cost_type}</Td>

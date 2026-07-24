@@ -1,6 +1,9 @@
 import { apiClient } from "./client";
 
 export interface CostReportLine {
+  wbs_node_id: string | null;
+  wbs_code: string;
+  wbs_name: string;
   cost_code_id: string;
   cost_code_code: string;
   cost_code_name: string;
