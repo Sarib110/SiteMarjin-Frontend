@@ -29,3 +29,31 @@ body {
   background: var(--color-border-hover);
   border-radius: 4px;
 }
+
+@keyframes forecast-panel-in {
+  from {
+    opacity: 0;
+    transform: translateY(8px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+.forecast-chart-panel {
+  animation: forecast-panel-in 0.45s ease-out both;
+}
+
+.forecast-chart-panel:nth-child(2) {
+  animation-delay: 0.06s;
+}
+
+.forecast-chart-panel:nth-child(3) {
+  animation-delay: 0.12s;
+}
+
+.forecast-chart-panel:nth-child(4) {
+  animation-delay: 0.18s;
+}
+

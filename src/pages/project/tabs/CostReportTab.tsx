@@ -14,6 +14,7 @@ import { Table, Th, Td, Tr } from "../../../components/ui/Table";
 import { Modal } from "../../../components/ui/Modal";
 import { Input } from "../../../components/ui/Input";
 import { Button } from "../../../components/ui/Button";
+import { ForecastVisuals } from "../../../components/forecast/ForecastVisuals";
 import { cn, formatCurrency } from "../../../lib/utils";
 
 const methodLabel: Record<ForecastMethod, string> = {
@@ -22,25 +23,6 @@ const methodLabel: Record<ForecastMethod, string> = {
   actual_only: "Actual only",
   manual: "Manual",
 };
-
-const methodLegend: { method: ForecastMethod; text: string }[] = [
-  {
-    method: "performance",
-    text: "Remaining qty × (actual ÷ qty complete) — spend rate from work done so far.",
-  },
-  {
-    method: "budget_remaining",
-    text: "Assume the rest of the current budget will be spent (no usable progress yet).",
-  },
-  {
-    method: "actual_only",
-    text: "No budget on this row — forecast from actual and committed only.",
-  },
-  {
-    method: "manual",
-    text: "PM override of estimate to complete (ETC).",
-  },
-];
 
 function formatPercent(value: string | null) {
   return value == null ? "—" : `${value}%`;
@@ -144,6 +126,8 @@ export function CostReportTab({ projectId }: { projectId: string }) {
         />
       </div>
 
+      <ForecastVisuals summary={summary} lines={lines} />
+
       <div className="overflow-x-auto">
         <Table>
           <thead>
@@ -217,21 +201,6 @@ export function CostReportTab({ projectId }: { projectId: string }) {
             })}
           </tbody>
         </Table>
-      </div>
-
-      <div className="rounded-xl border border-border bg-surface px-4 py-3">
-        <p className="mb-2 text-xs font-semibold uppercase tracking-wide text-muted">How forecast is calculated</p>
-        <ul className="flex flex-col gap-1.5 text-sm text-body">
-          {methodLegend.map((item) => (
-            <li key={item.method}>
-              <span className="font-medium text-heading">{methodLabel[item.method]}:</span> {item.text}
-            </li>
-          ))}
-          <li>
-            <span className="font-medium text-heading">Committed floor:</span> EAC is never below money already
-            committed.
-          </li>
-        </ul>
       </div>
 
       <Modal
