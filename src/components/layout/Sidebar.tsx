@@ -3,7 +3,7 @@ import { LayoutDashboard, Building2, Tags, Settings, PanelLeftClose, PanelLeftOp
 import { cn } from "../../lib/utils";
 
 const navItems = [
-  { to: "/", icon: LayoutDashboard, label: "Dashboard" },
+  { to: "/", icon: LayoutDashboard, label: "Portfolio" },
   { to: "/projects", icon: Building2, label: "Projects" },
   { to: "/cost-codes", icon: Tags, label: "Cost Codes" },
   { to: "/settings", icon: Settings, label: "Settings" },

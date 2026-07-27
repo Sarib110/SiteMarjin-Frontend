@@ -1,83 +1,151 @@
 import { useQuery } from "@tanstack/react-query";
-import { Link } from "react-router-dom";
-import { Building2, Tags, CircleCheck, Clock } from "lucide-react";
-import { listProjects } from "../api/projects";
-import { listCostCodes } from "../api/costCodes";
+import { Link, useNavigate } from "react-router-dom";
+import { getPortfolioCostReport } from "../api/portfolio";
+import { PortfolioVisuals } from "../components/portfolio/PortfolioVisuals";
 import { PageHeader } from "../components/ui/PageHeader";
-import { Card } from "../components/ui/Card";
 import { Badge } from "../components/ui/Badge";
+import { EmptyState } from "../components/ui/EmptyState";
 import { PageSpinner } from "../components/ui/Spinner";
-import { formatDate } from "../lib/utils";
+import { Table, Th, Td, Tr } from "../components/ui/Table";
+import { cn, formatCurrency } from "../lib/utils";
 
 const statusTone = { planning: "neutral", active: "success", on_hold: "warning", closed: "danger" } as const;
 
-function StatCard({ icon: Icon, label, value }: { icon: typeof Building2; label: string; value: number }) {
+function formatPercent(value: string | null) {
+  return value == null ? "—" : `${value}%`;
+}
+
+function SummaryTile({
+  label,
+  value,
+  hint,
+  tone,
+}: {
+  label: string;
+  value: string;
+  hint?: string;
+  tone?: string;
+}) {
   return (
-    <Card className="flex items-center gap-4 p-5">
-      <div className="flex h-10 w-10 items-center justify-center rounded-lg bg-primary-subtle text-primary">
-        <Icon className="h-5 w-5" />
-      </div>
-      <div>
-        <p className="text-2xl font-semibold text-heading">{value}</p>
-        <p className="text-sm text-muted">{label}</p>
-      </div>
-    </Card>
+    <div className="rounded-xl border border-border bg-surface px-4 py-3">
+      <p className="text-xs font-medium uppercase tracking-wide text-muted">{label}</p>
+      <p className={cn("mt-1 text-lg font-semibold text-heading", tone)}>{value}</p>
+      {hint && <p className="mt-0.5 text-xs text-muted">{hint}</p>}
+    </div>
   );
 }
 
 export function DashboardPage() {
-  const projects = useQuery({ queryKey: ["projects"], queryFn: () => listProjects() });
-  const costCodes = useQuery({ queryKey: ["cost-codes"], queryFn: () => listCostCodes() });
+  const navigate = useNavigate();
+  const query = useQuery({ queryKey: ["portfolio-cost-report"], queryFn: () => getPortfolioCostReport(false) });
 
-  if (projects.isLoading || costCodes.isLoading) return <PageSpinner />;
+  if (query.isLoading) return <PageSpinner />;
 
-  const items = projects.data?.items ?? [];
-  const active = items.filter((p) => p.status === "active").length;
-  const closed = items.filter((p) => p.status === "closed").length;
+  const report = query.data;
+  if (!report || report.projects.length === 0) {
+    return (
+      <div>
+        <PageHeader
+          title="Portfolio"
+          description="Which projects will finish on budget? Create a project to start."
+        />
+        <EmptyState message="No open projects yet. Create one from Projects." />
+        <p className="mt-3 text-sm">
+          <Link to="/projects" className="text-primary hover:underline">
+            Go to Projects
+          </Link>
+        </p>
+      </div>
+    );
+  }
+
+  const { summary, projects } = report;
 
   return (
-    <div>
-      <PageHeader title="Dashboard" description="An overview of your projects and cost control activity." />
+    <div className="flex flex-col gap-5">
+      <PageHeader
+        title="Portfolio"
+        description="All open projects — see which jobs are healthy and which are projected to overrun."
+      />
 
-      <div className="mb-6 grid grid-cols-1 gap-4 sm:grid-cols-3">
-        <StatCard icon={Building2} label="Total projects" value={items.length} />
-        <StatCard icon={Clock} label="Active projects" value={active} />
-        <StatCard icon={CircleCheck} label="Closed projects" value={closed} />
+      <div className="grid grid-cols-2 gap-3 lg:grid-cols-4 xl:grid-cols-8">
+        <SummaryTile label="Projects" value={String(summary.project_count)} />
+        <SummaryTile
+          label="At risk"
+          value={String(summary.projects_at_risk)}
+          hint="VAC below zero"
+          tone={summary.projects_at_risk > 0 ? "text-danger" : undefined}
+        />
+        <SummaryTile label="Total budget" value={formatCurrency(summary.current_budget)} />
+        <SummaryTile label="Committed" value={formatCurrency(summary.committed)} />
+        <SummaryTile label="Actual" value={formatCurrency(summary.actual)} />
+        <SummaryTile label="ETC" value={formatCurrency(summary.etc)} hint="Still to spend" />
+        <SummaryTile label="Total EAC" value={formatCurrency(summary.eac)} hint="Expected at finish" />
+        <SummaryTile
+          label="Portfolio VAC"
+          value={formatCurrency(summary.vac)}
+          hint={Number(summary.vac) < 0 ? "Projected overrun" : "Under / on budget"}
+          tone={Number(summary.vac) < 0 ? "text-danger" : undefined}
+        />
       </div>
 
-      <Card className="p-5">
-        <div className="mb-4 flex items-center justify-between">
-          <h2 className="text-sm font-semibold text-heading">Recent projects</h2>
+      <PortfolioVisuals summary={summary} projects={projects} />
+
+      <div>
+        <div className="mb-3 flex items-center justify-between">
+          <h2 className="text-sm font-semibold text-heading">Projects by forecast</h2>
           <Link to="/projects" className="text-sm text-primary hover:underline">
-            View all
+            Manage projects
           </Link>
         </div>
-
-        {items.length === 0 ? (
-          <p className="text-sm text-muted">No projects yet. Create your first one from the Projects page.</p>
-        ) : (
-          <ul className="divide-y divide-border">
-            {items.slice(0, 6).map((project) => (
-              <li key={project.id}>
-                <Link to={`/projects/${project.id}`} className="flex items-center justify-between py-3 hover:text-primary">
-                  <div>
-                    <p className="text-sm font-medium text-heading">{project.name}</p>
-                    <p className="text-xs text-muted">
-                      {project.code} · created {formatDate(project.created_at)}
-                    </p>
-                  </div>
-                  <Badge tone={statusTone[project.status]}>{project.status.replace("_", " ")}</Badge>
-                </Link>
-              </li>
-            ))}
-          </ul>
-        )}
-      </Card>
-
-      <p className="mt-3 text-xs text-muted">
-        <Tags className="mr-1 inline h-3 w-3" />
-        {costCodes.data?.total ?? 0} cost codes in your catalog
-      </p>
+        <div className="overflow-x-auto">
+          <Table>
+            <thead>
+              <tr>
+                <Th>Project</Th>
+                <Th>Status</Th>
+                <Th>Budget</Th>
+                <Th>Committed</Th>
+                <Th>Actual</Th>
+                <Th>ETC</Th>
+                <Th>EAC</Th>
+                <Th>VAC</Th>
+                <Th>%</Th>
+                <Th>Risk</Th>
+              </tr>
+            </thead>
+            <tbody>
+              {projects.map((project) => (
+                <Tr
+                  key={project.project_id}
+                  className={cn("cursor-pointer", project.at_risk && "bg-danger/5")}
+                  onClick={() => navigate(`/projects/${project.project_id}?tab=report`)}
+                >
+                  <Td>
+                    <p className="font-medium text-heading">{project.code}</p>
+                    <p className="text-xs text-muted">{project.name}</p>
+                  </Td>
+                  <Td>
+                    <Badge tone={statusTone[project.status]}>{project.status.replace("_", " ")}</Badge>
+                  </Td>
+                  <Td>{formatCurrency(project.current_budget)}</Td>
+                  <Td>{formatCurrency(project.committed)}</Td>
+                  <Td>{formatCurrency(project.actual)}</Td>
+                  <Td>{formatCurrency(project.etc)}</Td>
+                  <Td className="font-medium text-heading">{formatCurrency(project.eac)}</Td>
+                  <Td className={cn(Number(project.vac) < 0 && "text-danger")}>{formatCurrency(project.vac)}</Td>
+                  <Td>{formatPercent(project.percent_complete)}</Td>
+                  <Td>
+                    <Badge tone={project.at_risk ? "danger" : "success"}>
+                      {project.at_risk ? "At risk" : "Healthy"}
+                    </Badge>
+                  </Td>
+                </Tr>
+              ))}
+            </tbody>
+          </Table>
+        </div>
+      </div>
     </div>
   );
 }

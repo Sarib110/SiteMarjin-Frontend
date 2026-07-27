@@ -1,5 +1,5 @@
-import { useState } from "react";
-import { useParams, Link } from "react-router-dom";
+import { useMemo } from "react";
+import { useParams, Link, useSearchParams } from "react-router-dom";
 import { useQuery } from "@tanstack/react-query";
 import { ChevronLeft } from "lucide-react";
 import { getProject } from "../../api/projects";
@@ -25,15 +25,27 @@ const tabs = [
 
 type TabKey = (typeof tabs)[number]["key"];
 
+function isTabKey(value: string | null): value is TabKey {
+  return tabs.some((tab) => tab.key === value);
+}
+
 export function ProjectDetailPage() {
   const { projectId } = useParams<{ projectId: string }>();
-  const [tab, setTab] = useState<TabKey>("overview");
+  const [searchParams, setSearchParams] = useSearchParams();
+  const tab = useMemo<TabKey>(() => {
+    const requested = searchParams.get("tab");
+    return isTabKey(requested) ? requested : "overview";
+  }, [searchParams]);
 
   const query = useQuery({
     queryKey: ["projects", projectId],
     queryFn: () => getProject(projectId as string),
     enabled: Boolean(projectId),
   });
+
+  function setTab(next: TabKey) {
+    setSearchParams(next === "overview" ? {} : { tab: next }, { replace: true });
+  }
 
   if (query.isLoading) return <PageSpinner />;
   if (!query.data || !projectId) return <p className="text-sm text-danger">Project not found.</p>;
