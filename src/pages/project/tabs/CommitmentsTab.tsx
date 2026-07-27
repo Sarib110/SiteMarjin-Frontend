@@ -9,6 +9,7 @@ import {
   type CommitmentType,
 } from "../../../api/commitments";
 import { listCostCodes } from "../../../api/costCodes";
+import { listVendors } from "../../../api/vendors";
 import { listWbsNodes } from "../../../api/wbsNodes";
 import { useAuth } from "../../../context/AuthContext";
 import { Button } from "../../../components/ui/Button";
@@ -49,23 +50,30 @@ export function CommitmentsTab({ projectId }: { projectId: string }) {
   const [selectedId, setSelectedId] = useState<string | null>(null);
   const [number, setNumber] = useState("");
   const [type, setType] = useState<CommitmentType>("purchase_order");
-  const [vendor, setVendor] = useState("");
+  const [vendorId, setVendorId] = useState("");
   const [lines, setLines] = useState<CommitmentLineInput[]>([emptyLine()]);
   const [error, setError] = useState("");
 
   const commitments = useQuery({ queryKey: ["commitments", projectId], queryFn: () => listCommitments(projectId) });
   const costCodes = useQuery({ queryKey: ["cost-codes"], queryFn: () => listCostCodes() });
+  const vendors = useQuery({ queryKey: ["vendors", "active"], queryFn: () => listVendors(200, 0, true) });
   const wbsNodes = useQuery({ queryKey: ["wbs-nodes", projectId], queryFn: () => listWbsNodes(projectId) });
   const activeWbs = (wbsNodes.data?.items ?? []).filter((node) => node.is_active);
+  const activeVendors = vendors.data?.items ?? [];
 
   const createMutation = useMutation({
     mutationFn: () =>
-      createCommitment(projectId, { commitment_number: number, commitment_type: type, vendor_name: vendor, lines }),
+      createCommitment(projectId, {
+        commitment_number: number,
+        commitment_type: type,
+        vendor_id: vendorId,
+        lines,
+      }),
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ["commitments", projectId] });
       setCreateOpen(false);
       setNumber("");
-      setVendor("");
+      setVendorId("");
       setLines([emptyLine()]);
     },
     onError: (err: Error) => setError(err.message),
@@ -104,7 +112,9 @@ export function CommitmentsTab({ projectId }: { projectId: string }) {
             {items.map((commitment) => (
               <Tr key={commitment.id} className="cursor-pointer" onClick={() => setSelectedId(commitment.id)}>
                 <Td className="font-medium text-heading">{commitment.commitment_number}</Td>
-                <Td>{commitment.vendor_name}</Td>
+                <Td>
+                  {commitment.vendor_code} · {commitment.vendor_name}
+                </Td>
                 <Td className="capitalize">{commitment.commitment_type.replace("_", " ")}</Td>
                 <Td>{formatCurrency(commitment.total_amount)}</Td>
                 <Td>
@@ -137,7 +147,27 @@ export function CommitmentsTab({ projectId }: { projectId: string }) {
               <option value="subcontract">Subcontract</option>
             </select>
           </label>
-          <Input label="Vendor name" value={vendor} onChange={(e) => setVendor(e.target.value)} required />
+          <label className="flex flex-col gap-1.5 text-sm">
+            <span className="font-medium text-heading">Vendor</span>
+            <select
+              value={vendorId}
+              onChange={(e) => setVendorId(e.target.value)}
+              required
+              className={selectClass}
+            >
+              <option value="" disabled>
+                Select vendor
+              </option>
+              {activeVendors.map((vendor) => (
+                <option key={vendor.id} value={vendor.id}>
+                  {vendor.code} · {vendor.name}
+                </option>
+              ))}
+            </select>
+          </label>
+          {activeVendors.length === 0 && (
+            <p className="text-sm text-danger">Add an active vendor before creating a commitment.</p>
+          )}
 
           <div className="flex flex-col gap-3">
             <span className="text-sm font-medium text-heading">Lines</span>
@@ -231,7 +261,7 @@ export function CommitmentsTab({ projectId }: { projectId: string }) {
           {error && <p className="text-sm text-danger">{error}</p>}
           <Button
             type="submit"
-            disabled={createMutation.isPending || activeWbs.length === 0}
+            disabled={createMutation.isPending || activeWbs.length === 0 || activeVendors.length === 0}
             className="justify-center"
           >
             Create

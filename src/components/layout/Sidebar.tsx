@@ -1,11 +1,12 @@
 import { NavLink } from "react-router-dom";
-import { LayoutDashboard, Building2, Tags, Settings, PanelLeftClose, PanelLeftOpen } from "lucide-react";
+import { LayoutDashboard, Building2, Tags, Truck, Settings, PanelLeftClose, PanelLeftOpen } from "lucide-react";
 import { cn } from "../../lib/utils";
 
 const navItems = [
   { to: "/", icon: LayoutDashboard, label: "Portfolio" },
   { to: "/projects", icon: Building2, label: "Projects" },
   { to: "/cost-codes", icon: Tags, label: "Cost Codes" },
+  { to: "/vendors", icon: Truck, label: "Vendors" },
   { to: "/settings", icon: Settings, label: "Settings" },
 ];
 

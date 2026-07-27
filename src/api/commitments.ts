@@ -19,6 +19,8 @@ export interface Commitment extends Audited {
   project_id: string;
   commitment_number: string;
   commitment_type: CommitmentType;
+  vendor_id: string;
+  vendor_code: string;
   vendor_name: string;
   description: string | null;
   status: CommitmentStatus;
@@ -39,7 +41,7 @@ export interface CommitmentLineInput {
 export interface CreateCommitmentInput {
   commitment_number: string;
   commitment_type: CommitmentType;
-  vendor_name: string;
+  vendor_id: string;
   description?: string;
   lines: CommitmentLineInput[];
 }

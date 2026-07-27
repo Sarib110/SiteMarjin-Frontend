@@ -18,6 +18,7 @@ const ALL_PERMISSIONS: Permission[] = [
   "project.update",
   "project.close",
   "cost_code.manage",
+  "vendor.manage",
   "budget.manage",
   "commitment.manage",
   "change_order.manage",
