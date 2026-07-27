@@ -21,6 +21,8 @@ export function CostReportTab({ projectId }: { projectId: string }) {
           <Th>Cost code</Th>
           <Th>Cost type</Th>
           <Th>Qty</Th>
+          <Th>Complete</Th>
+          <Th>%</Th>
           <Th>Unit</Th>
           <Th>Original budget</Th>
           <Th>Current budget</Th>
@@ -32,15 +34,17 @@ export function CostReportTab({ projectId }: { projectId: string }) {
       </thead>
       <tbody>
         {lines.map((line) => (
-          <Tr key={`${line.wbs_node_id ?? "none"}-${line.cost_code_id}-${line.cost_type}`}>
+          <Tr key={`${line.wbs_node_id}-${line.cost_code_id}-${line.cost_type}`}>
             <Td className="font-medium text-heading">
-              {line.wbs_node_id ? `${line.wbs_code} · ${line.wbs_name}` : "Unassigned"}
+              {line.wbs_code} · {line.wbs_name}
             </Td>
             <Td>
               {line.cost_code_code} · {line.cost_code_name}
             </Td>
             <Td className="capitalize">{line.cost_type}</Td>
-            <Td>{line.wbs_node_id ? line.budget_quantity : "—"}</Td>
+            <Td>{line.budget_quantity}</Td>
+            <Td>{line.quantity_complete}</Td>
+            <Td>{line.percent_complete == null ? "—" : `${line.percent_complete}%`}</Td>
             <Td>{line.unit || "—"}</Td>
             <Td>{formatCurrency(line.original_budget)}</Td>
             <Td>{formatCurrency(line.current_budget)}</Td>

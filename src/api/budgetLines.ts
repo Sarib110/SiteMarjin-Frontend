@@ -8,6 +8,8 @@ export interface BudgetLine extends Audited {
   cost_type: string;
   quantity: string;
   unit: string;
+  quantity_complete: string;
+  percent_complete: string | null;
   original_amount: string;
   current_amount: string;
 }
@@ -20,6 +22,13 @@ export interface BudgetRevision {
   reason: string | null;
   created_at: string | null;
   created_by: string | null;
+}
+
+export interface QuantityProgressEntry extends Audited {
+  budget_line_id: string;
+  quantity: string;
+  recorded_on: string;
+  note: string | null;
 }
 
 export async function listBudgetLines(projectId: string): Promise<Page<BudgetLine>> {
@@ -65,5 +74,26 @@ export async function reviseBudgetLine(
 
 export async function listBudgetRevisions(budgetLineId: string): Promise<BudgetRevision[]> {
   const { data } = await apiClient.get<BudgetRevision[]>(`/budget-lines/${budgetLineId}/revisions`);
+  return data;
+}
+
+export async function listQuantityProgress(budgetLineId: string): Promise<Page<QuantityProgressEntry>> {
+  const { data } = await apiClient.get<Page<QuantityProgressEntry>>(`/budget-lines/${budgetLineId}/progress`, {
+    params: { limit: 200 },
+  });
+  return data;
+}
+
+export async function recordQuantityProgress(
+  budgetLineId: string,
+  quantity: string,
+  recordedOn: string,
+  note?: string,
+): Promise<QuantityProgressEntry> {
+  const { data } = await apiClient.post(`/budget-lines/${budgetLineId}/progress`, {
+    quantity,
+    recorded_on: recordedOn,
+    note: note || undefined,
+  });
   return data;
 }

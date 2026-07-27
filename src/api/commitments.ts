@@ -6,8 +6,11 @@ export type CommitmentStatus = "draft" | "approved" | "closed" | "cancelled";
 
 export interface CommitmentLine {
   id: string;
+  wbs_node_id: string;
   cost_code_id: string;
   cost_type: string;
+  quantity: string;
+  unit: string;
   amount: string;
   description: string | null;
 }
@@ -24,8 +27,11 @@ export interface Commitment extends Audited {
 }
 
 export interface CommitmentLineInput {
+  wbs_node_id: string;
   cost_code_id: string;
   cost_type: string;
+  quantity: string;
+  unit: string;
   amount: string;
   description?: string;
 }

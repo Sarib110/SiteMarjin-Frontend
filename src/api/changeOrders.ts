@@ -5,8 +5,11 @@ export type ChangeOrderStatus = "pending" | "approved" | "rejected";
 
 export interface ChangeOrderLine {
   id: string;
+  wbs_node_id: string;
   cost_code_id: string;
   cost_type: string;
+  quantity: string;
+  unit: string;
   amount: string;
   description: string | null;
 }
@@ -21,8 +24,11 @@ export interface ChangeOrder extends Audited {
 }
 
 export interface ChangeOrderLineInput {
+  wbs_node_id: string;
   cost_code_id: string;
   cost_type: string;
+  quantity: string;
+  unit: string;
   amount: string;
   description?: string;
 }

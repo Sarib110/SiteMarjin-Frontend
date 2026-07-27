@@ -1,7 +1,7 @@
 import { apiClient } from "./client";
 
 export interface CostReportLine {
-  wbs_node_id: string | null;
+  wbs_node_id: string;
   wbs_code: string;
   wbs_name: string;
   cost_code_id: string;
@@ -10,6 +10,8 @@ export interface CostReportLine {
   cost_type: string;
   budget_quantity: string;
   unit: string;
+  quantity_complete: string;
+  percent_complete: string | null;
   original_budget: string;
   current_budget: string;
   committed: string;

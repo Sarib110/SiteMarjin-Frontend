@@ -1,7 +1,14 @@
 import { useState, type FormEvent } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { Plus, History } from "lucide-react";
-import { createBudgetLine, listBudgetLines, listBudgetRevisions, reviseBudgetLine } from "../../../api/budgetLines";
+import {
+  createBudgetLine,
+  listBudgetLines,
+  listBudgetRevisions,
+  listQuantityProgress,
+  recordQuantityProgress,
+  reviseBudgetLine,
+} from "../../../api/budgetLines";
 import { listCostCodes } from "../../../api/costCodes";
 import { listWbsNodes } from "../../../api/wbsNodes";
 import { useAuth } from "../../../context/AuthContext";
@@ -20,6 +27,7 @@ export function BudgetTab({ projectId }: { projectId: string }) {
   const [createOpen, setCreateOpen] = useState(false);
   const [reviseId, setReviseId] = useState<string | null>(null);
   const [historyId, setHistoryId] = useState<string | null>(null);
+  const [progressId, setProgressId] = useState<string | null>(null);
   const [wbsNodeId, setWbsNodeId] = useState("");
   const [costCodeId, setCostCodeId] = useState("");
   const [costType, setCostType] = useState("");
@@ -27,6 +35,9 @@ export function BudgetTab({ projectId }: { projectId: string }) {
   const [unit, setUnit] = useState("");
   const [amount, setAmount] = useState("");
   const [reason, setReason] = useState("");
+  const [progressQty, setProgressQty] = useState("");
+  const [recordedOn, setRecordedOn] = useState("");
+  const [progressNote, setProgressNote] = useState("");
   const [error, setError] = useState("");
 
   const budgetLines = useQuery({ queryKey: ["budget-lines", projectId], queryFn: () => listBudgetLines(projectId) });
@@ -37,10 +48,18 @@ export function BudgetTab({ projectId }: { projectId: string }) {
     queryFn: () => listBudgetRevisions(historyId as string),
     enabled: Boolean(historyId),
   });
+  const progressEntries = useQuery({
+    queryKey: ["budget-progress", progressId],
+    queryFn: () => listQuantityProgress(progressId as string),
+    enabled: Boolean(progressId),
+  });
 
   const activeWbs = (wbsNodes.data?.items ?? []).filter((node) => node.is_active);
 
-  const invalidate = () => queryClient.invalidateQueries({ queryKey: ["budget-lines", projectId] });
+  const invalidate = () => {
+    queryClient.invalidateQueries({ queryKey: ["budget-lines", projectId] });
+    queryClient.invalidateQueries({ queryKey: ["cost-report", projectId] });
+  };
 
   const createMutation = useMutation({
     mutationFn: () => createBudgetLine(projectId, wbsNodeId, costCodeId, costType, quantity, unit, amount),
@@ -69,6 +88,19 @@ export function BudgetTab({ projectId }: { projectId: string }) {
     onError: (err: Error) => setError(err.message),
   });
 
+  const progressMutation = useMutation({
+    mutationFn: () =>
+      recordQuantityProgress(progressId as string, progressQty, recordedOn, progressNote || undefined),
+    onSuccess: () => {
+      invalidate();
+      queryClient.invalidateQueries({ queryKey: ["budget-progress", progressId] });
+      setProgressQty("");
+      setRecordedOn("");
+      setProgressNote("");
+    },
+    onError: (err: Error) => setError(err.message),
+  });
+
   function costCodeLabel(id: string) {
     const match = costCodes.data?.items.find((c) => c.id === id);
     return match ? `${match.code} · ${match.name}` : id;
@@ -77,6 +109,10 @@ export function BudgetTab({ projectId }: { projectId: string }) {
   function wbsLabel(id: string) {
     const match = wbsNodes.data?.items.find((node) => node.id === id);
     return match ? `${match.code} · ${match.name}` : id;
+  }
+
+  function formatPercent(value: string | null) {
+    return value == null ? "—" : `${value}%`;
   }
 
   const items = budgetLines.data?.items ?? [];
@@ -101,6 +137,8 @@ export function BudgetTab({ projectId }: { projectId: string }) {
               <Th>Cost code</Th>
               <Th>Cost type</Th>
               <Th>Qty</Th>
+              <Th>Complete</Th>
+              <Th>%</Th>
               <Th>Unit</Th>
               <Th>Original</Th>
               <Th>Current</Th>
@@ -114,12 +152,23 @@ export function BudgetTab({ projectId }: { projectId: string }) {
                 <Td>{costCodeLabel(line.cost_code_id)}</Td>
                 <Td className="capitalize">{line.cost_type}</Td>
                 <Td>{line.quantity}</Td>
+                <Td>{line.quantity_complete}</Td>
+                <Td>{formatPercent(line.percent_complete)}</Td>
                 <Td>{line.unit}</Td>
                 <Td>{formatCurrency(line.original_amount)}</Td>
                 <Td>{formatCurrency(line.current_amount)}</Td>
                 <Td className="flex justify-end gap-2">
                   <button onClick={() => setHistoryId(line.id)} className="cursor-pointer text-muted hover:text-primary">
                     <History className="h-4 w-4" />
+                  </button>
+                  <button
+                    onClick={() => {
+                      setProgressId(line.id);
+                      setError("");
+                    }}
+                    className="cursor-pointer text-xs font-medium text-primary hover:underline"
+                  >
+                    Progress
                   </button>
                   {hasPermission("budget.manage") && (
                     <button
@@ -279,6 +328,68 @@ export function BudgetTab({ projectId }: { projectId: string }) {
         ) : (
           <p className="text-sm text-muted">No revisions yet.</p>
         )}
+      </Modal>
+
+      <Modal
+        open={Boolean(progressId)}
+        title="Quantity progress"
+        onClose={() => {
+          setProgressId(null);
+          setProgressQty("");
+          setRecordedOn("");
+          setProgressNote("");
+          setError("");
+        }}
+      >
+        <div className="flex flex-col gap-4">
+          {hasPermission("budget.manage") && (
+            <form
+              onSubmit={(event: FormEvent) => {
+                event.preventDefault();
+                setError("");
+                progressMutation.mutate();
+              }}
+              className="flex flex-col gap-3 border-b border-border pb-4"
+            >
+              <Input
+                label="Completed quantity"
+                type="number"
+                step="0.0001"
+                min="0"
+                value={progressQty}
+                onChange={(e) => setProgressQty(e.target.value)}
+                required
+              />
+              <Input
+                label="Recorded on"
+                type="date"
+                value={recordedOn}
+                onChange={(e) => setRecordedOn(e.target.value)}
+                required
+              />
+              <Input label="Note" value={progressNote} onChange={(e) => setProgressNote(e.target.value)} />
+              {error && <p className="text-sm text-danger">{error}</p>}
+              <Button type="submit" disabled={progressMutation.isPending} className="justify-center">
+                Record progress
+              </Button>
+            </form>
+          )}
+          {progressEntries.data?.items.length ? (
+            <ul className="flex flex-col gap-3 text-sm">
+              {progressEntries.data.items.map((entry) => (
+                <li key={entry.id} className="border-b border-border pb-2 last:border-0">
+                  <p className="text-heading">
+                    {entry.quantity}
+                    {entry.note ? ` · ${entry.note}` : ""}
+                  </p>
+                  <p className="text-xs text-muted">{formatDate(entry.recorded_on)}</p>
+                </li>
+              ))}
+            </ul>
+          ) : (
+            <p className="text-sm text-muted">No progress recorded yet.</p>
+          )}
+        </div>
       </Modal>
     </div>
   );

@@ -3,8 +3,11 @@ import type { Audited, Page } from "../types/api";
 
 export interface ActualCost extends Audited {
   project_id: string;
+  wbs_node_id: string;
   cost_code_id: string;
   cost_type: string;
+  quantity: string;
+  unit: string;
   commitment_id: string | null;
   amount: string;
   incurred_on: string;
@@ -12,8 +15,11 @@ export interface ActualCost extends Audited {
 }
 
 export interface RecordActualCostInput {
+  wbs_node_id: string;
   cost_code_id: string;
   cost_type: string;
+  quantity: string;
+  unit: string;
   amount: string;
   incurred_on: string;
   commitment_id?: string;

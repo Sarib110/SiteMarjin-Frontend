@@ -9,6 +9,7 @@ import {
   rejectChangeOrder,
   type ChangeOrderLineInput,
 } from "../../api/changeOrders";
+import { listWbsNodes } from "../../api/wbsNodes";
 import { useAuth } from "../../context/AuthContext";
 import type { CostCode } from "../../api/costCodes";
 import { Modal } from "../../components/ui/Modal";
@@ -16,6 +17,7 @@ import { Button } from "../../components/ui/Button";
 import { Input } from "../../components/ui/Input";
 import { Badge } from "../../components/ui/Badge";
 import { CostTypeSelect } from "../../components/CostTypeSelect";
+import { UnitSelect } from "../../components/UnitSelect";
 import { formatCurrency } from "../../lib/utils";
 
 interface Props {
@@ -25,7 +27,18 @@ interface Props {
   onClose: () => void;
 }
 
-const emptyLine = (): ChangeOrderLineInput => ({ cost_code_id: "", cost_type: "", amount: "", description: "" });
+const emptyLine = (): ChangeOrderLineInput => ({
+  wbs_node_id: "",
+  cost_code_id: "",
+  cost_type: "",
+  quantity: "",
+  unit: "",
+  amount: "",
+  description: "",
+});
+
+const selectClass =
+  "rounded-lg border border-border bg-surface px-3 py-2 text-sm text-heading outline-none focus:border-primary";
 
 export function CommitmentDetailModal({ commitmentId, projectId, costCodes, onClose }: Props) {
   const { hasPermission } = useAuth();
@@ -40,6 +53,8 @@ export function CommitmentDetailModal({ commitmentId, projectId, costCodes, onCl
     queryKey: ["change-orders", commitmentId],
     queryFn: () => listChangeOrders(commitmentId),
   });
+  const wbsNodes = useQuery({ queryKey: ["wbs-nodes", projectId], queryFn: () => listWbsNodes(projectId) });
+  const activeWbs = (wbsNodes.data?.items ?? []).filter((node) => node.is_active);
 
   const invalidate = () => {
     queryClient.invalidateQueries({ queryKey: ["commitments", commitmentId] });
@@ -73,6 +88,15 @@ export function CommitmentDetailModal({ commitmentId, projectId, costCodes, onCl
     return match ? `${match.code} · ${match.name}` : id;
   }
 
+  function wbsLabel(id: string): string {
+    const match = wbsNodes.data?.items.find((node) => node.id === id);
+    return match ? `${match.code} · ${match.name}` : id;
+  }
+
+  function updateCoLine(index: number, patch: Partial<ChangeOrderLineInput>) {
+    setCoLines((prev) => prev.map((line, i) => (i === index ? { ...line, ...patch } : line)));
+  }
+
   return (
     <Modal open title={`${data.commitment_number} · ${data.vendor_name}`} onClose={onClose}>
       <div className="flex flex-col gap-4">
@@ -85,11 +109,12 @@ export function CommitmentDetailModal({ commitmentId, projectId, costCodes, onCl
 
         <ul className="flex flex-col gap-1.5 text-sm">
           {data.lines.map((line) => (
-            <li key={line.id} className="flex justify-between">
+            <li key={line.id} className="flex justify-between gap-3">
               <span className="text-body">
-                {costCodeLabel(line.cost_code_id)} · <span className="capitalize">{line.cost_type}</span>
+                {wbsLabel(line.wbs_node_id)} · {costCodeLabel(line.cost_code_id)} ·{" "}
+                <span className="capitalize">{line.cost_type}</span> · {line.quantity} {line.unit}
               </span>
-              <span className="text-heading">{formatCurrency(line.amount)}</span>
+              <span className="shrink-0 text-heading">{formatCurrency(line.amount)}</span>
             </li>
           ))}
         </ul>
@@ -172,41 +197,74 @@ export function CommitmentDetailModal({ commitmentId, projectId, costCodes, onCl
           className="flex flex-col gap-4"
         >
           <Input label="Change order number" placeholder="CO-1" value={coNumber} onChange={(e) => setCoNumber(e.target.value)} required />
+          {activeWbs.length === 0 && (
+            <p className="text-sm text-danger">Add an active WBS node before creating a change order.</p>
+          )}
           {coLines.map((line, index) => (
-            <div key={index} className="flex gap-2">
-              <select
-                value={line.cost_code_id}
-                onChange={(e) =>
-                  setCoLines((prev) => prev.map((l, i) => (i === index ? { ...l, cost_code_id: e.target.value } : l)))
-                }
-                required
-                className="flex-1 rounded-lg border border-border bg-surface px-3 py-2 text-sm text-heading outline-none focus:border-primary"
-              >
-                <option value="" disabled>
-                  Cost code
-                </option>
-                {costCodes.map((code) => (
-                  <option key={code.id} value={code.id}>
-                    {code.code}
+            <div key={index} className="flex flex-col gap-2 rounded-lg border border-border p-3">
+              <div className="flex flex-wrap gap-2">
+                <select
+                  value={line.wbs_node_id}
+                  onChange={(e) => updateCoLine(index, { wbs_node_id: e.target.value })}
+                  required
+                  className={`min-w-[8rem] flex-1 ${selectClass}`}
+                >
+                  <option value="" disabled>
+                    WBS
                   </option>
-                ))}
-              </select>
-              <CostTypeSelect
-                value={line.cost_type}
-                onChange={(value) =>
-                  setCoLines((prev) => prev.map((l, i) => (i === index ? { ...l, cost_type: value } : l)))
-                }
-                className="w-36 rounded-lg border border-border bg-surface px-3 py-2 text-sm text-heading outline-none focus:border-primary"
-              />
-              <input
-                type="number"
-                step="0.01"
-                placeholder="Amount"
-                value={line.amount}
-                onChange={(e) => setCoLines((prev) => prev.map((l, i) => (i === index ? { ...l, amount: e.target.value } : l)))}
-                required
-                className="w-28 rounded-lg border border-border bg-surface px-3 py-2 text-sm text-heading outline-none focus:border-primary"
-              />
+                  {activeWbs.map((node) => (
+                    <option key={node.id} value={node.id}>
+                      {node.code} · {node.name}
+                    </option>
+                  ))}
+                </select>
+                <select
+                  value={line.cost_code_id}
+                  onChange={(e) => updateCoLine(index, { cost_code_id: e.target.value })}
+                  required
+                  className={`min-w-[8rem] flex-1 ${selectClass}`}
+                >
+                  <option value="" disabled>
+                    Cost code
+                  </option>
+                  {costCodes.map((code) => (
+                    <option key={code.id} value={code.id}>
+                      {code.code}
+                    </option>
+                  ))}
+                </select>
+                <CostTypeSelect
+                  value={line.cost_type}
+                  onChange={(value) => updateCoLine(index, { cost_type: value })}
+                  className={`w-36 ${selectClass}`}
+                />
+              </div>
+              <div className="flex flex-wrap gap-2">
+                <input
+                  type="number"
+                  step="0.0001"
+                  min="0"
+                  placeholder="Qty"
+                  value={line.quantity}
+                  onChange={(e) => updateCoLine(index, { quantity: e.target.value })}
+                  required
+                  className={`w-24 ${selectClass}`}
+                />
+                <UnitSelect
+                  value={line.unit}
+                  onChange={(value) => updateCoLine(index, { unit: value })}
+                  className={`w-28 ${selectClass}`}
+                />
+                <input
+                  type="number"
+                  step="0.01"
+                  placeholder="Amount"
+                  value={line.amount}
+                  onChange={(e) => updateCoLine(index, { amount: e.target.value })}
+                  required
+                  className={`w-28 ${selectClass}`}
+                />
+              </div>
             </div>
           ))}
           <button
@@ -217,7 +275,11 @@ export function CommitmentDetailModal({ commitmentId, projectId, costCodes, onCl
             + Add line
           </button>
           {error && <p className="text-sm text-danger">{error}</p>}
-          <Button type="submit" disabled={createCoMutation.isPending} className="justify-center">
+          <Button
+            type="submit"
+            disabled={createCoMutation.isPending || activeWbs.length === 0}
+            className="justify-center"
+          >
             Create
           </Button>
         </form>
