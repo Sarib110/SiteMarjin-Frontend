@@ -104,7 +104,15 @@ export function CommitmentDetailModal({ commitmentId, projectId, costCodes, onCl
           <Badge tone={data.status === "approved" ? "success" : data.status === "cancelled" ? "danger" : "neutral"}>
             {data.status}
           </Badge>
-          <span className="text-sm font-semibold text-heading">{formatCurrency(data.total_amount)}</span>
+          <div className="text-right text-sm">
+            <p className="font-semibold text-heading">{formatCurrency(data.total_amount)} gross</p>
+            {Number(data.retention_percent) > 0 && (
+              <p className="text-xs text-muted">
+                {data.retention_percent}% retained · {formatCurrency(data.retention_amount)} · net{" "}
+                {formatCurrency(data.net_amount)}
+              </p>
+            )}
+          </div>
         </div>
 
         <ul className="flex flex-col gap-1.5 text-sm">

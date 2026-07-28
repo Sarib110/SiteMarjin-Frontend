@@ -24,7 +24,10 @@ export interface Commitment extends Audited {
   vendor_name: string;
   description: string | null;
   status: CommitmentStatus;
+  retention_percent: string;
   total_amount: string;
+  retention_amount: string;
+  net_amount: string;
   lines: CommitmentLine[];
 }
 
@@ -43,6 +46,7 @@ export interface CreateCommitmentInput {
   commitment_type: CommitmentType;
   vendor_id: string;
   description?: string;
+  retention_percent?: string;
   lines: CommitmentLineInput[];
 }
 
@@ -60,6 +64,14 @@ export async function getCommitment(id: string): Promise<Commitment> {
 
 export async function createCommitment(projectId: string, input: CreateCommitmentInput): Promise<Commitment> {
   const { data } = await apiClient.post(`/projects/${projectId}/commitments`, input);
+  return data;
+}
+
+export async function updateCommitment(
+  id: string,
+  patch: { retention_percent?: string },
+): Promise<Commitment> {
+  const { data } = await apiClient.patch(`/commitments/${id}`, patch);
   return data;
 }
 

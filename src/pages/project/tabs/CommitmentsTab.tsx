@@ -51,6 +51,7 @@ export function CommitmentsTab({ projectId }: { projectId: string }) {
   const [number, setNumber] = useState("");
   const [type, setType] = useState<CommitmentType>("purchase_order");
   const [vendorId, setVendorId] = useState("");
+  const [retentionPercent, setRetentionPercent] = useState("0");
   const [lines, setLines] = useState<CommitmentLineInput[]>([emptyLine()]);
   const [error, setError] = useState("");
 
@@ -67,6 +68,7 @@ export function CommitmentsTab({ projectId }: { projectId: string }) {
         commitment_number: number,
         commitment_type: type,
         vendor_id: vendorId,
+        retention_percent: retentionPercent || "0",
         lines,
       }),
     onSuccess: () => {
@@ -74,6 +76,7 @@ export function CommitmentsTab({ projectId }: { projectId: string }) {
       setCreateOpen(false);
       setNumber("");
       setVendorId("");
+      setRetentionPercent("0");
       setLines([emptyLine()]);
     },
     onError: (err: Error) => setError(err.message),
@@ -104,7 +107,9 @@ export function CommitmentsTab({ projectId }: { projectId: string }) {
               <Th>Number</Th>
               <Th>Vendor</Th>
               <Th>Type</Th>
-              <Th>Total</Th>
+              <Th>Gross</Th>
+              <Th>Retention</Th>
+              <Th>Net</Th>
               <Th>Status</Th>
             </tr>
           </thead>
@@ -117,6 +122,12 @@ export function CommitmentsTab({ projectId }: { projectId: string }) {
                 </Td>
                 <Td className="capitalize">{commitment.commitment_type.replace("_", " ")}</Td>
                 <Td>{formatCurrency(commitment.total_amount)}</Td>
+                <Td>
+                  {Number(commitment.retention_percent) > 0
+                    ? `${commitment.retention_percent}% · ${formatCurrency(commitment.retention_amount)}`
+                    : "—"}
+                </Td>
+                <Td>{formatCurrency(commitment.net_amount)}</Td>
                 <Td>
                   <Badge tone={statusTone[commitment.status]}>{commitment.status}</Badge>
                 </Td>
@@ -168,6 +179,15 @@ export function CommitmentsTab({ projectId }: { projectId: string }) {
           {activeVendors.length === 0 && (
             <p className="text-sm text-danger">Add an active vendor before creating a commitment.</p>
           )}
+          <Input
+            label="Retention %"
+            type="number"
+            min="0"
+            max="100"
+            step="0.01"
+            value={retentionPercent}
+            onChange={(e) => setRetentionPercent(e.target.value)}
+          />
 
           <div className="flex flex-col gap-3">
             <span className="text-sm font-medium text-heading">Lines</span>
