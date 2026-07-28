@@ -27,3 +27,7 @@ export async function fetchWorkspace(): Promise<{ name: string; slug: string }> 
   const { data } = await apiClient.get("/workspace");
   return data;
 }
+
+export async function changePassword(current_password: string, new_password: string): Promise<void> {
+  await apiClient.post("/auth/change-password", { current_password, new_password });
+}

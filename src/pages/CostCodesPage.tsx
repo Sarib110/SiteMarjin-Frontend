@@ -57,8 +57,8 @@ export function CostCodesPage() {
         description="The catalog used to categorize budgets, commitments, change orders and actual costs."
         actions={
           hasPermission("cost_code.manage") && (
-            <Button onClick={() => setOpen(true)}>
-              <Plus className="h-4 w-4" /> New cost code
+            <Button onClick={() => setOpen(true)} icon={Plus}>
+              New cost code
             </Button>
           )
         }

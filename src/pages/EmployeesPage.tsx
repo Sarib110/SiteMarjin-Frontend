@@ -201,8 +201,8 @@ export function EmployeesPage() {
         description="People who can be assigned to project teams for labor tracking."
         actions={
           hasPermission("employee.manage") && (
-            <Button onClick={openCreate}>
-              <Plus className="h-4 w-4" /> New employee
+            <Button onClick={openCreate} icon={Plus}>
+              New employee
             </Button>
           )
         }
@@ -298,12 +298,12 @@ export function EmployeesPage() {
               value={form.trade}
               onChange={(e) => setField("trade", e.target.value)}
             />
-            <label className="flex flex-col gap-1.5 text-sm">
-              <span className="font-medium text-heading">Employment type</span>
+            <div className="flex flex-col gap-1 w-full text-left">
+              <label className="text-[10px] font-semibold uppercase tracking-wider text-heading leading-none m-0 block">Employment type</label>
               <select
                 value={form.employmentType}
                 onChange={(e) => setField("employmentType", e.target.value)}
-                className="rounded-lg border border-border bg-surface px-3 py-2 text-sm text-heading outline-none focus:border-primary"
+                className="w-full h-[40px] px-3.5 rounded-xl bg-surface border border-border text-heading font-medium text-sm outline-none focus:border-primary focus:ring-2 focus:ring-primary/20"
               >
                 <option value="">Optional</option>
                 {(employmentTypes.data ?? []).map((option) => (
@@ -312,7 +312,7 @@ export function EmployeesPage() {
                   </option>
                 ))}
               </select>
-            </label>
+            </div>
             <Input
               label="Email"
               type="email"

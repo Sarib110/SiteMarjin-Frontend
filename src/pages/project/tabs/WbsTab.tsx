@@ -75,8 +75,8 @@ export function WbsTab({ projectId }: { projectId: string }) {
     <div>
       <div className="mb-4 flex justify-end">
         {hasPermission("project.update") && (
-          <Button onClick={() => setOpen(true)}>
-            <Plus className="h-4 w-4" /> Add WBS node
+          <Button onClick={() => setOpen(true)} icon={Plus}>
+            Add WBS node
           </Button>
         )}
       </div>

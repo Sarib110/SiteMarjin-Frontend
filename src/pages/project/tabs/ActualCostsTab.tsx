@@ -14,7 +14,7 @@ import { CostTypeSelect } from "../../../components/CostTypeSelect";
 import { UnitSelect } from "../../../components/UnitSelect";
 import { formatCurrency, formatDate } from "../../../lib/utils";
 
-const selectClass =
+const selectClass = "w-full h-[40px] px-3.5 rounded-xl bg-surface border border-border text-heading font-medium text-sm outline-none focus:border-primary focus:ring-2 focus:ring-primary/20";
   "rounded-lg border border-border bg-surface px-3 py-2 text-sm text-heading outline-none focus:border-primary";
 
 export function ActualCostsTab({ projectId }: { projectId: string }) {
@@ -79,8 +79,8 @@ export function ActualCostsTab({ projectId }: { projectId: string }) {
     <div>
       <div className="mb-4 flex justify-end">
         {hasPermission("actual_cost.record") && (
-          <Button onClick={() => setOpen(true)}>
-            <Plus className="h-4 w-4" /> Record actual cost
+          <Button onClick={() => setOpen(true)} icon={Plus}>
+            Record actual cost
           </Button>
         )}
       </div>

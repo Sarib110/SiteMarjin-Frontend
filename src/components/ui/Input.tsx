@@ -7,16 +7,23 @@ interface InputProps extends InputHTMLAttributes<HTMLInputElement> {
 
 export function Input({ label, className, id, ...props }: InputProps) {
   return (
-    <label className="flex flex-col gap-1.5 text-sm">
-      {label && <span className="font-medium text-heading">{label}</span>}
+    <div className="flex flex-col gap-1 w-full text-left">
+      {label && (
+        <label
+          htmlFor={id}
+          className="text-[10px] font-semibold uppercase tracking-wider text-heading leading-none m-0 block"
+        >
+          {label}
+        </label>
+      )}
       <input
         id={id}
         className={cn(
-          "rounded-lg border border-border bg-surface px-3 py-2 text-sm text-heading outline-none transition-colors focus:border-primary",
+          "w-full h-[40px] px-3.5 rounded-xl bg-surface border border-border text-heading font-medium text-sm placeholder-muted transition-all duration-200 outline-none focus:border-primary focus:ring-2 focus:ring-primary/20 disabled:opacity-50 disabled:bg-page/50",
           className,
         )}
         {...props}
       />
-    </label>
+    </div>
   );
 }

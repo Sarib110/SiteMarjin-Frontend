@@ -69,8 +69,8 @@ export function VendorsPage() {
         description="Suppliers and subcontractors used on purchase orders and subcontracts."
         actions={
           hasPermission("vendor.manage") && (
-            <Button onClick={() => setOpen(true)}>
-              <Plus className="h-4 w-4" /> New vendor
+            <Button onClick={() => setOpen(true)} icon={Plus}>
+              New vendor
             </Button>
           )
         }

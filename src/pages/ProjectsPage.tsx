@@ -54,8 +54,8 @@ export function ProjectsPage() {
         description="Every project under cost control."
         actions={
           hasPermission("project.create") && (
-            <Button onClick={() => setOpen(true)}>
-              <Plus className="h-4 w-4" /> New project
+            <Button onClick={() => setOpen(true)} icon={Plus}>
+              New project
             </Button>
           )
         }

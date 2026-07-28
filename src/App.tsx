@@ -43,6 +43,16 @@ function App() {
           </Routes>
         </AuthProvider>
       </BrowserRouter>
+      {/* SVG Filters needed for fancy gooey UI effects globally */}
+      <svg className="pointer-events-none absolute h-0 w-0">
+        <defs>
+          <filter id="goo">
+            <feGaussianBlur in="SourceGraphic" stdDeviation="3.5" result="blur" />
+            <feColorMatrix in="blur" mode="matrix" values="1 0 0 0 0  0 1 0 0 0  0 0 1 0 0  0 0 0 19 -9" result="goo" />
+            <feBlend in="SourceGraphic" in2="goo" />
+          </filter>
+        </defs>
+      </svg>
     </QueryClientProvider>
   );
 }
