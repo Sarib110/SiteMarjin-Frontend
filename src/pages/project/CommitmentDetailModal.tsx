@@ -2,6 +2,7 @@ import { useState, type FormEvent } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { Plus } from "lucide-react";
 import { approveCommitment, cancelCommitment, closeCommitment, getCommitment } from "../../api/commitments";
+import { getApprovalThresholds } from "../../api/approvals";
 import {
   approveChangeOrder,
   createChangeOrder,
@@ -49,6 +50,7 @@ export function CommitmentDetailModal({ commitmentId, projectId, costCodes, onCl
   const [error, setError] = useState("");
 
   const commitment = useQuery({ queryKey: ["commitments", commitmentId], queryFn: () => getCommitment(commitmentId) });
+  const thresholds = useQuery({ queryKey: ["approval-thresholds"], queryFn: getApprovalThresholds });
   const changeOrders = useQuery({
     queryKey: ["change-orders", commitmentId],
     queryFn: () => listChangeOrders(commitmentId),
@@ -82,6 +84,11 @@ export function CommitmentDetailModal({ commitmentId, projectId, costCodes, onCl
 
   if (!commitment.data) return null;
   const data = commitment.data;
+  const needsHighValueForCommitment =
+    thresholds.data != null && Number(data.total_amount) >= Number(thresholds.data.commitment);
+  const canApproveCommitment =
+    hasPermission("commitment.manage") &&
+    (!needsHighValueForCommitment || hasPermission("high_value.approve"));
 
   function costCodeLabel(id: string): string {
     const match = costCodes.find((c) => c.id === id);
@@ -128,21 +135,31 @@ export function CommitmentDetailModal({ commitmentId, projectId, costCodes, onCl
         </ul>
 
         {hasPermission("commitment.manage") && (
-          <div className="flex gap-2">
-            {data.status === "draft" && (
-              <Button onClick={() => approveMutation.mutate()} disabled={approveMutation.isPending}>
-                Approve
-              </Button>
-            )}
-            {data.status === "approved" && (
-              <Button onClick={() => closeMutation.mutate()} disabled={closeMutation.isPending}>
-                Close
-              </Button>
-            )}
-            {data.status !== "closed" && data.status !== "cancelled" && (
-              <Button variant="danger" onClick={() => cancelMutation.mutate()} disabled={cancelMutation.isPending}>
-                Cancel
-              </Button>
+          <div className="flex flex-col gap-2">
+            <div className="flex gap-2">
+              {data.status === "draft" && (
+                <Button
+                  onClick={() => approveMutation.mutate()}
+                  disabled={approveMutation.isPending || !canApproveCommitment}
+                >
+                  Approve
+                </Button>
+              )}
+              {data.status === "approved" && (
+                <Button onClick={() => closeMutation.mutate()} disabled={closeMutation.isPending}>
+                  Close
+                </Button>
+              )}
+              {data.status !== "closed" && data.status !== "cancelled" && (
+                <Button variant="danger" onClick={() => cancelMutation.mutate()} disabled={cancelMutation.isPending}>
+                  Cancel
+                </Button>
+              )}
+            </div>
+            {data.status === "draft" && needsHighValueForCommitment && !hasPermission("high_value.approve") && (
+              <p className="text-xs text-danger">
+                This amount requires the high_value.approve permission.
+              </p>
             )}
           </div>
         )}
@@ -171,9 +188,19 @@ export function CommitmentDetailModal({ commitmentId, projectId, costCodes, onCl
                     </Badge>
                     {hasPermission("change_order.approve") && co.status === "pending" && (
                       <>
+                        {thresholds.data != null &&
+                          Math.abs(Number(co.total_amount)) >= Number(thresholds.data.change_order) &&
+                          !hasPermission("high_value.approve") && (
+                            <span className="text-xs text-danger">Needs high-value approval</span>
+                          )}
                         <button
                           onClick={() => approveCoMutation.mutate(co.id)}
-                          className="cursor-pointer text-xs font-medium text-success hover:underline"
+                          disabled={
+                            thresholds.data != null &&
+                            Math.abs(Number(co.total_amount)) >= Number(thresholds.data.change_order) &&
+                            !hasPermission("high_value.approve")
+                          }
+                          className="cursor-pointer text-xs font-medium text-success hover:underline disabled:cursor-not-allowed disabled:opacity-40"
                         >
                           Approve
                         </button>

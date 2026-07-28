@@ -24,6 +24,7 @@ export type Permission =
   | "commitment.manage"
   | "change_order.manage"
   | "change_order.approve"
+  | "high_value.approve"
   | "actual_cost.record"
   | "user.manage"
   | "role.manage";
