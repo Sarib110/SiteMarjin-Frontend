@@ -1,5 +1,5 @@
 import { NavLink } from "react-router-dom";
-import { LayoutDashboard, Building2, Tags, Truck, Settings, PanelLeftClose, PanelLeftOpen } from "lucide-react";
+import { LayoutDashboard, Building2, Tags, Truck, Users, Settings, PanelLeftClose, PanelLeftOpen } from "lucide-react";
 import { cn } from "../../lib/utils";
 
 const navItems = [
@@ -7,6 +7,7 @@ const navItems = [
   { to: "/projects", icon: Building2, label: "Projects" },
   { to: "/cost-codes", icon: Tags, label: "Cost Codes" },
   { to: "/vendors", icon: Truck, label: "Vendors" },
+  { to: "/employees", icon: Users, label: "Employees" },
   { to: "/settings", icon: Settings, label: "Settings" },
 ];
 

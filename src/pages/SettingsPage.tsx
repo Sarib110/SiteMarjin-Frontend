@@ -24,6 +24,7 @@ const PERMISSION_LABELS: Record<Permission, string> = {
   "project.close": "Close projects",
   "cost_code.manage": "Manage cost codes",
   "vendor.manage": "Manage vendors",
+  "employee.manage": "Manage employees",
   "budget.manage": "Manage budgets",
   "commitment.manage": "Manage commitments",
   "change_order.manage": "Manage change orders",
@@ -41,7 +42,7 @@ const PERMISSION_GROUPS: { title: string; permissions: Permission[] }[] = [
   },
   {
     title: "Catalog",
-    permissions: ["cost_code.manage", "vendor.manage"],
+    permissions: ["cost_code.manage", "vendor.manage", "employee.manage"],
   },
   {
     title: "Cost control",

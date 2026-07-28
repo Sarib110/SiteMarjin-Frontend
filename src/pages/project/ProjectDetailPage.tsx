@@ -11,6 +11,7 @@ import { BudgetTab } from "./tabs/BudgetTab";
 import { CommitmentsTab } from "./tabs/CommitmentsTab";
 import { ActualCostsTab } from "./tabs/ActualCostsTab";
 import { CostReportTab } from "./tabs/CostReportTab";
+import { TeamTab } from "./tabs/TeamTab";
 
 const statusTone = { planning: "neutral", active: "success", on_hold: "warning", closed: "danger" } as const;
 
@@ -20,6 +21,7 @@ const tabs = [
   { key: "budget", label: "Budget" },
   { key: "commitments", label: "Commitments" },
   { key: "actuals", label: "Actual Costs" },
+  { key: "team", label: "Team" },
   { key: "report", label: "Cost Report" },
 ] as const;
 
@@ -88,6 +90,7 @@ export function ProjectDetailPage() {
       {tab === "budget" && <BudgetTab projectId={projectId} />}
       {tab === "commitments" && <CommitmentsTab projectId={projectId} />}
       {tab === "actuals" && <ActualCostsTab projectId={projectId} />}
+      {tab === "team" && <TeamTab projectId={projectId} />}
       {tab === "report" && <CostReportTab projectId={projectId} />}
     </div>
   );

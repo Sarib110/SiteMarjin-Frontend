@@ -20,6 +20,7 @@ export type Permission =
   | "project.close"
   | "cost_code.manage"
   | "vendor.manage"
+  | "employee.manage"
   | "budget.manage"
   | "commitment.manage"
   | "change_order.manage"

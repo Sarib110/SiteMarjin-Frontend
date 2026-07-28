@@ -1,0 +1,43 @@
+import { apiClient } from "./client";
+import type { Audited, Page } from "../types/api";
+
+export interface ProjectMember extends Audited {
+  project_id: string;
+  employee_id: string;
+  employee_code: string;
+  employee_name: string;
+  trade: string | null;
+  role_on_project: string;
+  is_active: boolean;
+}
+
+export async function listProjectMembers(
+  projectId: string,
+  activeOnly = false,
+): Promise<Page<ProjectMember>> {
+  const { data } = await apiClient.get<Page<ProjectMember>>(`/projects/${projectId}/members`, {
+    params: { limit: 200, active_only: activeOnly },
+  });
+  return data;
+}
+
+export async function assignProjectMember(
+  projectId: string,
+  employeeId: string,
+  roleOnProject: string,
+): Promise<ProjectMember> {
+  const { data } = await apiClient.post(`/projects/${projectId}/members`, {
+    employee_id: employeeId,
+    role_on_project: roleOnProject,
+  });
+  return data;
+}
+
+export async function updateProjectMember(
+  projectId: string,
+  memberId: string,
+  patch: { role_on_project?: string; is_active?: boolean },
+): Promise<ProjectMember> {
+  const { data } = await apiClient.patch(`/projects/${projectId}/members/${memberId}`, patch);
+  return data;
+}

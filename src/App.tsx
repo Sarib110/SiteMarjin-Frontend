@@ -9,6 +9,7 @@ import { ConfirmWorkspacePage } from "./pages/ConfirmWorkspacePage";
 import { DashboardPage } from "./pages/DashboardPage";
 import { CostCodesPage } from "./pages/CostCodesPage";
 import { VendorsPage } from "./pages/VendorsPage";
+import { EmployeesPage } from "./pages/EmployeesPage";
 import { ProjectsPage } from "./pages/ProjectsPage";
 import { ProjectDetailPage } from "./pages/project/ProjectDetailPage";
 import { SettingsPage } from "./pages/SettingsPage";
@@ -34,6 +35,7 @@ function App() {
               <Route path="/" element={<DashboardPage />} />
               <Route path="/cost-codes" element={<CostCodesPage />} />
               <Route path="/vendors" element={<VendorsPage />} />
+              <Route path="/employees" element={<EmployeesPage />} />
               <Route path="/projects" element={<ProjectsPage />} />
               <Route path="/projects/:projectId" element={<ProjectDetailPage />} />
               <Route path="/settings" element={<SettingsPage />} />
