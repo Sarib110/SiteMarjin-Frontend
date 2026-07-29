@@ -13,7 +13,7 @@ export function AuthShell({
   footer?: ReactNode;
 }) {
   return (
-    <div className="flex min-h-full">
+    <div className="flex min-h-screen">
       <aside className="relative hidden w-[44%] overflow-hidden bg-primary lg:flex lg:flex-col lg:justify-between lg:p-12">
         <div className="pointer-events-none absolute -right-16 -top-16 h-64 w-64 rounded-full bg-white/10" />
         <div className="pointer-events-none absolute -bottom-20 -left-10 h-72 w-72 rounded-full bg-white/10" />
@@ -35,17 +35,17 @@ export function AuthShell({
       </aside>
 
       <main className="flex flex-1 items-center justify-center bg-page px-4 py-10 sm:px-8">
-        <div className="w-full max-w-[420px]">
-          <div className="mb-8 flex items-center gap-2 lg:hidden">
-            <Building2 className="h-6 w-6 text-primary" strokeWidth={1.75} />
-            <span className="text-lg font-semibold tracking-tight text-heading">SiteMargin</span>
+        <div className="w-full max-w-[440px]">
+          <div className="mb-8 flex items-center justify-center gap-3 lg:hidden">
+            <Building2 className="h-8 w-8 text-primary" strokeWidth={2} />
+            <span className="text-2xl font-bold tracking-tight text-heading">SiteMargin</span>
           </div>
 
-          <div className="relative overflow-hidden rounded-2xl border border-border bg-surface p-8 shadow-[0_20px_50px_-28px_rgba(15,23,42,0.25)]">
+          <div className="relative overflow-hidden rounded-2xl border border-border bg-surface p-8 shadow-xl dark:shadow-none">
             <div className="pointer-events-none absolute -right-10 -top-10 h-28 w-28 rounded-full bg-primary/10 blur-2xl" />
-            <div className="relative mb-6">
-              <h1 className="text-xl font-semibold tracking-tight text-heading">{title}</h1>
-              <p className="mt-1 text-sm text-body">{subtitle}</p>
+            <div className="relative mb-8 text-center sm:text-left">
+              <h1 className="text-2xl font-bold tracking-tight text-heading">{title}</h1>
+              <p className="mt-2 text-sm text-body/90">{subtitle}</p>
             </div>
             <div className="relative">{children}</div>
           </div>

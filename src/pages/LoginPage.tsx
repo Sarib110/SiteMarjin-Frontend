@@ -94,8 +94,7 @@ export function LoginPage() {
             autoComplete="current-password"
             required
           />
-          <Button type="submit" disabled={submitting} className="mt-2 w-full justify-center rounded-xl py-2.5">
-            <LogIn className="h-4 w-4" />
+          <Button type="submit" disabled={submitting} fullWidth className="mt-2 justify-center rounded-xl py-2.5">
             {submitting ? "Signing in..." : "Sign in"}
           </Button>
         </form>
@@ -110,7 +109,7 @@ export function LoginPage() {
             autoComplete="organization"
             required
           />
-          <Button type="submit" disabled={submitting} className="mt-2 w-full justify-center rounded-xl py-2.5">
+          <Button type="submit" disabled={submitting} fullWidth className="mt-2 justify-center rounded-xl py-2.5">
             Continue
           </Button>
         </form>

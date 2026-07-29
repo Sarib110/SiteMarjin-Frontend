@@ -24,7 +24,7 @@ export function AuthField({ label, icon: Icon, hint, className, type, id, ...pro
         {hint}
       </div>
       <div className="relative flex items-center">
-        {Icon && <Icon className="pointer-events-none absolute left-3.5 h-4 w-4 text-muted" strokeWidth={1.75} />}
+        {Icon && <Icon className="pointer-events-none absolute left-3.5 top-1/2 -translate-y-1/2 h-4 w-4 text-muted" strokeWidth={1.75} />}
         <input
           id={inputId}
           type={inputType}
@@ -40,7 +40,7 @@ export function AuthField({ label, icon: Icon, hint, className, type, id, ...pro
           <button
             type="button"
             onClick={() => setShowPassword((value) => !value)}
-            className="absolute right-3 cursor-pointer text-muted transition-colors hover:text-heading"
+            className="absolute right-2 top-1/2 -translate-y-1/2 cursor-pointer text-muted transition-colors hover:text-heading p-1.5 rounded-md hover:bg-muted/10"
             tabIndex={-1}
             aria-label={showPassword ? "Hide password" : "Show password"}
           >

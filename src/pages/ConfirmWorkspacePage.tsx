@@ -26,8 +26,8 @@ export function ConfirmWorkspacePage() {
   }, [token]);
 
   return (
-    <div className="flex h-screen items-center justify-center bg-page">
-      <div className="w-full max-w-sm rounded-2xl border border-border bg-surface p-8 text-center shadow-sm">
+    <div className="flex min-h-screen items-center justify-center bg-page">
+      <div className="w-full max-w-[440px] rounded-2xl border border-border bg-surface p-10 text-center shadow-xl dark:shadow-none">
         {status === "loading" && <PageSpinner />}
 
         {status === "success" && (

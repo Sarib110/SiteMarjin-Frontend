@@ -123,7 +123,7 @@ export function SignupPage() {
           autoComplete="new-password"
           required
         />
-        <Button type="submit" disabled={submitting} className="mt-2 w-full justify-center rounded-xl py-2.5">
+        <Button type="submit" disabled={submitting} fullWidth className="mt-2 justify-center rounded-xl py-2.5">
           {submitting ? "Creating..." : "Create workspace"}
         </Button>
       </form>
