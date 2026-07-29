@@ -58,7 +58,7 @@ export function CostCodesPage() {
         actions={
           hasPermission("cost_code.manage") && (
             <Button onClick={() => setOpen(true)} icon={Plus}>
-              New cost code
+              New
             </Button>
           )
         }

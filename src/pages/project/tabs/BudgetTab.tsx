@@ -122,7 +122,7 @@ export function BudgetTab({ projectId }: { projectId: string }) {
       <div className="mb-4 flex justify-end">
         {hasPermission("budget.manage") && (
           <Button onClick={() => setCreateOpen(true)} icon={Plus}>
-            Add budget line
+            New
           </Button>
         )}
       </div>

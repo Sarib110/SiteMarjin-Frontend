@@ -41,7 +41,7 @@ export function Button({
     const textStr = typeof children === "string" ? children : "";
     const textLength = textStr.length || 10;
     const height = 40;
-    const calculatedWidth = Math.max(140, textLength * 8.2 + 56);
+    const calculatedWidth = Math.max(100, textLength * 8.2 + 64);
     const widthStyle = fullWidth ? "100%" : `${calculatedWidth}px`;
     const bubbleSize = height;
     
@@ -81,6 +81,7 @@ export function Button({
         >
           <div className="gootext text-sm font-semibold flex items-center justify-center gap-2">
             {loading && <Loader2 className="h-3.5 w-3.5 animate-spin text-heading shrink-0" />}
+            <ActiveIcon className={cn("h-4 w-4", loading ? "hidden" : "inline-block")} strokeWidth={2.5} />
             <span>{children}</span>
           </div>
 

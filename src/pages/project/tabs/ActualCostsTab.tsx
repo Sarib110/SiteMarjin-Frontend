@@ -80,7 +80,7 @@ export function ActualCostsTab({ projectId }: { projectId: string }) {
       <div className="mb-4 flex justify-end">
         {hasPermission("actual_cost.record") && (
           <Button onClick={() => setOpen(true)} icon={Plus}>
-            Record actual cost
+            New
           </Button>
         )}
       </div>

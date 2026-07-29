@@ -55,7 +55,7 @@ export function ProjectsPage() {
         actions={
           hasPermission("project.create") && (
             <Button onClick={() => setOpen(true)} icon={Plus}>
-              New project
+              New
             </Button>
           )
         }

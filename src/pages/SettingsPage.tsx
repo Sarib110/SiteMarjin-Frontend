@@ -164,11 +164,11 @@ export function SettingsPage() {
         actions={
           tab === "users" && canManageUsers ? (
             <Button onClick={() => setUserModalOpen(true)} icon={Plus}>
-              Invite user
+              New
             </Button>
           ) : tab === "roles" && canManageRoles ? (
             <Button onClick={() => setRoleModalOpen(true)} icon={Plus}>
-              New role
+              New
             </Button>
           ) : undefined
         }

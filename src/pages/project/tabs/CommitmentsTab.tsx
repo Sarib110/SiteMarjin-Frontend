@@ -93,7 +93,7 @@ export function CommitmentsTab({ projectId }: { projectId: string }) {
       <div className="mb-4 flex justify-end">
         {hasPermission("commitment.manage") && (
           <Button onClick={() => setCreateOpen(true)} icon={Plus}>
-            New commitment
+            New
           </Button>
         )}
       </div>

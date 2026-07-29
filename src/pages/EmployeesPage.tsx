@@ -202,7 +202,7 @@ export function EmployeesPage() {
         actions={
           hasPermission("employee.manage") && (
             <Button onClick={openCreate} icon={Plus}>
-              New employee
+              New
             </Button>
           )
         }

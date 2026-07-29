@@ -70,7 +70,7 @@ export function VendorsPage() {
         actions={
           hasPermission("vendor.manage") && (
             <Button onClick={() => setOpen(true)} icon={Plus}>
-              New vendor
+              New
             </Button>
           )
         }

@@ -57,7 +57,7 @@ export function TeamTab({ projectId }: { projectId: string }) {
       <div className="mb-4 flex justify-end">
         {hasPermission("employee.manage") && (
           <Button onClick={() => setOpen(true)} icon={Plus}>
-            Assign employee
+            New
           </Button>
         )}
       </div>
