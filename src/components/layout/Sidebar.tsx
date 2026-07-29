@@ -2,10 +2,11 @@ import { useState, useRef, useEffect } from "react";
 import { NavLink } from "react-router-dom";
 import { 
   LayoutDashboard, Building2, Tags, Truck, Users, Settings, 
-  PanelLeftClose, PanelLeftOpen, KeyRound, LogOut, ChevronUp 
+  PanelLeftClose, PanelLeftOpen, KeyRound, LogOut, ChevronUp, Moon, Sun
 } from "lucide-react";
 import { cn, initials } from "../../lib/utils";
 import { useAuth } from "../../context/AuthContext";
+import { useTheme } from "../../context/ThemeContext";
 import { ChangePasswordModal } from "../ChangePasswordModal";
 
 const navItems = [
@@ -23,6 +24,7 @@ interface SidebarProps {
 
 export function Sidebar({ collapsed, onToggle }: SidebarProps) {
   const { user, signOut } = useAuth();
+  const { theme, setTheme } = useTheme();
   const [menuOpen, setMenuOpen] = useState(false);
   const [passwordModalOpen, setPasswordModalOpen] = useState(false);
   const menuRef = useRef<HTMLDivElement>(null);
@@ -107,6 +109,16 @@ export function Sidebar({ collapsed, onToggle }: SidebarProps) {
             >
               <KeyRound className="h-4 w-4 shrink-0" />
               <span>Change Password</span>
+            </button>
+
+            <button 
+              className="w-full flex items-center gap-2 px-3 py-2 text-sm text-body hover:bg-page hover:text-heading transition-colors mx-1 rounded-md cursor-pointer"
+              onClick={() => {
+                setTheme(theme === "dark" ? "light" : "dark");
+              }}
+            >
+              {theme === "dark" ? <Sun className="h-4 w-4 shrink-0" /> : <Moon className="h-4 w-4 shrink-0" />}
+              <span>{theme === "dark" ? "Light Mode" : "Dark Mode"}</span>
             </button>
             
             <div className="h-px bg-border my-1 mx-2" />
