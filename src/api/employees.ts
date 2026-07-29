@@ -60,3 +60,16 @@ export async function updateEmployee(id: string, patch: EmployeeWriteInput): Pro
   const { data } = await apiClient.patch(`/employees/${id}`, patch);
   return data;
 }
+
+export async function bulkUploadEmployees(file: File) {
+  const formData = new FormData();
+  formData.append("file", file);
+  const { data } = await apiClient.post("/employees/bulk-upload", formData, {
+    headers: { "Content-Type": "multipart/form-data" },
+  });
+  return data;
+}
+
+export function getEmployeesTemplateUrl() {
+  return `${apiClient.defaults.baseURL}/employees/template`;
+}

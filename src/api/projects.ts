@@ -46,3 +46,16 @@ export async function closeProject(id: string): Promise<Project> {
   const { data } = await apiClient.post(`/projects/${id}/close`);
   return data;
 }
+
+export async function bulkUploadProjects(file: File) {
+  const formData = new FormData();
+  formData.append("file", file);
+  const { data } = await apiClient.post("/projects/bulk-upload", formData, {
+    headers: { "Content-Type": "multipart/form-data" },
+  });
+  return data;
+}
+
+export function getProjectsTemplateUrl() {
+  return `${apiClient.defaults.baseURL}/projects/template`;
+}

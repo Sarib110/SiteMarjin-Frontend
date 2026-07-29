@@ -30,3 +30,16 @@ export async function updateCostCode(id: string, patch: CostCodePatch): Promise<
   const { data } = await apiClient.patch(`/cost-codes/${id}`, patch);
   return data;
 }
+
+export async function bulkUploadCostCodes(file: File) {
+  const formData = new FormData();
+  formData.append("file", file);
+  const { data } = await apiClient.post("/cost-codes/bulk-upload", formData, {
+    headers: { "Content-Type": "multipart/form-data" },
+  });
+  return data;
+}
+
+export function getCostCodesTemplateUrl() {
+  return `${apiClient.defaults.baseURL}/cost-codes/template`;
+}

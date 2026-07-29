@@ -2,7 +2,8 @@ import { useState, type FormEvent } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useNavigate } from "react-router-dom";
 import { Plus } from "lucide-react";
-import { createProject, listProjects } from "../api/projects";
+import { BulkUploadControls } from "../components/ui/BulkUploadControls";
+import { createProject, listProjects, bulkUploadProjects } from "../api/projects";
 import { useAuth } from "../context/AuthContext";
 import { PageHeader } from "../components/ui/PageHeader";
 import { Button } from "../components/ui/Button";
@@ -53,11 +54,22 @@ export function ProjectsPage() {
         title="Projects"
         description="Every project under cost control."
         actions={
-          hasPermission("project.create") && (
-            <Button onClick={() => setOpen(true)} icon={Plus}>
-              New
-            </Button>
-          )
+          <div className="flex items-center gap-2">
+            {hasPermission("project.create") && (
+              <BulkUploadControls 
+                templateUrl="/projects/template" 
+                templateFileName="projects_template.csv"
+                uploadMutationFn={bulkUploadProjects}
+                onSuccess={() => queryClient.invalidateQueries({ queryKey: ["projects"] })}
+                entityName="Project"
+              />
+            )}
+            {hasPermission("project.create") && (
+              <Button onClick={() => setOpen(true)} icon={Plus}>
+                New
+              </Button>
+            )}
+          </div>
         }
       />
 

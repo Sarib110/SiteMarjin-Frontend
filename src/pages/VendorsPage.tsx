@@ -1,7 +1,8 @@
 import { useState, type FormEvent } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { Plus } from "lucide-react";
-import { createVendor, listVendors, updateVendor } from "../api/vendors";
+import { BulkUploadControls } from "../components/ui/BulkUploadControls";
+import { createVendor, listVendors, updateVendor, bulkUploadVendors } from "../api/vendors";
 import { useAuth } from "../context/AuthContext";
 import { PageHeader } from "../components/ui/PageHeader";
 import { Button } from "../components/ui/Button";
@@ -68,11 +69,22 @@ export function VendorsPage() {
         title="Vendors"
         description="Suppliers and subcontractors used on purchase orders and subcontracts."
         actions={
-          hasPermission("vendor.manage") && (
-            <Button onClick={() => setOpen(true)} icon={Plus}>
-              New
-            </Button>
-          )
+          <div className="flex items-center gap-2">
+            {hasPermission("vendor.manage") && (
+              <BulkUploadControls 
+                templateUrl="/vendors/template" 
+                templateFileName="vendors_template.csv"
+                uploadMutationFn={bulkUploadVendors}
+                onSuccess={() => queryClient.invalidateQueries({ queryKey: ["vendors"] })}
+                entityName="Vendor"
+              />
+            )}
+            {hasPermission("vendor.manage") && (
+              <Button onClick={() => setOpen(true)} icon={Plus}>
+                New
+              </Button>
+            )}
+          </div>
         }
       />
 

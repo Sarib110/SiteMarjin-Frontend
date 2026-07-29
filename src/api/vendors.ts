@@ -42,3 +42,16 @@ export async function updateVendor(id: string, patch: VendorPatch): Promise<Vend
   const { data } = await apiClient.patch(`/vendors/${id}`, patch);
   return data;
 }
+
+export async function bulkUploadVendors(file: File) {
+  const formData = new FormData();
+  formData.append("file", file);
+  const { data } = await apiClient.post("/vendors/bulk-upload", formData, {
+    headers: { "Content-Type": "multipart/form-data" },
+  });
+  return data;
+}
+
+export function getVendorsTemplateUrl() {
+  return `${apiClient.defaults.baseURL}/vendors/template`;
+}

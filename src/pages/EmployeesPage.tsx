@@ -1,7 +1,8 @@
 import { useState, type FormEvent } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { Plus } from "lucide-react";
-import { createEmployee, listEmployees, updateEmployee, type Employee } from "../api/employees";
+import { BulkUploadControls } from "../components/ui/BulkUploadControls";
+import { createEmployee, listEmployees, updateEmployee, bulkUploadEmployees, type Employee } from "../api/employees";
 import { listEmploymentTypes, type EmploymentTypeValue } from "../api/employmentTypes";
 import { useAuth } from "../context/AuthContext";
 import { PageHeader } from "../components/ui/PageHeader";
@@ -200,11 +201,22 @@ export function EmployeesPage() {
         title="Employees"
         description="People who can be assigned to project teams for labor tracking."
         actions={
-          hasPermission("employee.manage") && (
-            <Button onClick={openCreate} icon={Plus}>
-              New
-            </Button>
-          )
+          <div className="flex items-center gap-2">
+            {hasPermission("employee.manage") && (
+              <BulkUploadControls 
+                templateUrl="/employees/template" 
+                templateFileName="employees_template.csv"
+                uploadMutationFn={bulkUploadEmployees}
+                onSuccess={() => queryClient.invalidateQueries({ queryKey: ["employees"] })}
+                entityName="Employee"
+              />
+            )}
+            {hasPermission("employee.manage") && (
+              <Button onClick={openCreate} icon={Plus}>
+                New
+              </Button>
+            )}
+          </div>
         }
       />
 

@@ -1,7 +1,8 @@
 import { useState, type FormEvent } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { Plus } from "lucide-react";
-import { createCostCode, listCostCodes, updateCostCode } from "../api/costCodes";
+import { BulkUploadControls } from "../components/ui/BulkUploadControls";
+import { createCostCode, listCostCodes, updateCostCode, bulkUploadCostCodes } from "../api/costCodes";
 import { useAuth } from "../context/AuthContext";
 import { PageHeader } from "../components/ui/PageHeader";
 import { Button } from "../components/ui/Button";
@@ -56,11 +57,22 @@ export function CostCodesPage() {
         title="Cost Codes"
         description="The catalog used to categorize budgets, commitments, change orders and actual costs."
         actions={
-          hasPermission("cost_code.manage") && (
-            <Button onClick={() => setOpen(true)} icon={Plus}>
-              New
-            </Button>
-          )
+          <div className="flex items-center gap-2">
+            {hasPermission("cost_code.manage") && (
+              <BulkUploadControls 
+                templateUrl="/cost-codes/template" 
+                templateFileName="cost_codes_template.csv"
+                uploadMutationFn={bulkUploadCostCodes}
+                onSuccess={() => queryClient.invalidateQueries({ queryKey: ["cost-codes"] })}
+                entityName="Cost Code"
+              />
+            )}
+            {hasPermission("cost_code.manage") && (
+              <Button onClick={() => setOpen(true)} icon={Plus}>
+                New
+              </Button>
+            )}
+          </div>
         }
       />
 
