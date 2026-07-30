@@ -1,7 +1,8 @@
 import { useState, type FormEvent } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { Plus } from "lucide-react";
-import { listActualCosts, recordActualCost } from "../../../api/actualCosts";
+import { listActualCosts, recordActualCost, bulkUploadActualCosts } from "../../../api/actualCosts";
+import { BulkUploadControls } from "../../../components/ui/BulkUploadControls";
 import { listCostCodes } from "../../../api/costCodes";
 import { listWbsNodes } from "../../../api/wbsNodes";
 import { useAuth } from "../../../context/AuthContext";
@@ -77,7 +78,19 @@ export function ActualCostsTab({ projectId }: { projectId: string }) {
 
   return (
     <div>
-      <div className="mb-4 flex justify-end">
+      <div className="mb-4 flex items-center justify-end gap-2">
+        {hasPermission("actual_cost.record") && (
+          <BulkUploadControls
+            templateUrl={`/projects/${projectId}/actual-costs/template`}
+            templateFileName="actual_costs_template.csv"
+            uploadMutationFn={(file) => bulkUploadActualCosts(projectId, file)}
+            onSuccess={() => {
+              queryClient.invalidateQueries({ queryKey: ["actual-costs", projectId] });
+              queryClient.invalidateQueries({ queryKey: ["cost-report", projectId] });
+            }}
+            entityName="Actual Cost"
+          />
+        )}
         {hasPermission("actual_cost.record") && (
           <Button onClick={() => setOpen(true)} icon={Plus}>
             New

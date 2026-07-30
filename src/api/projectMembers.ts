@@ -41,3 +41,12 @@ export async function updateProjectMember(
   const { data } = await apiClient.patch(`/projects/${projectId}/members/${memberId}`, patch);
   return data;
 }
+
+export async function bulkUploadProjectMembers(projectId: string, file: File) {
+  const formData = new FormData();
+  formData.append("file", file);
+  const { data } = await apiClient.post(`/projects/${projectId}/members/bulk-upload`, formData, {
+    headers: { "Content-Type": "multipart/form-data" },
+  });
+  return data;
+}

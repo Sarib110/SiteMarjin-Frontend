@@ -1,7 +1,8 @@
 import { useState, type FormEvent } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { Plus } from "lucide-react";
-import { createWbsNode, listWbsNodes, updateWbsNode } from "../../../api/wbsNodes";
+import { createWbsNode, listWbsNodes, updateWbsNode, bulkUploadWbsNodes } from "../../../api/wbsNodes";
+import { BulkUploadControls } from "../../../components/ui/BulkUploadControls";
 import { useAuth } from "../../../context/AuthContext";
 import { Button } from "../../../components/ui/Button";
 import { Input } from "../../../components/ui/Input";
@@ -73,7 +74,16 @@ export function WbsTab({ projectId }: { projectId: string }) {
 
   return (
     <div>
-      <div className="mb-4 flex justify-end">
+      <div className="mb-4 flex items-center justify-end gap-2">
+        {hasPermission("project.update") && (
+          <BulkUploadControls
+            templateUrl={`/projects/${projectId}/wbs-nodes/template`}
+            templateFileName="wbs_template.csv"
+            uploadMutationFn={(file) => bulkUploadWbsNodes(projectId, file)}
+            onSuccess={() => queryClient.invalidateQueries({ queryKey: ["wbs-nodes", projectId] })}
+            entityName="WBS"
+          />
+        )}
         {hasPermission("project.update") && (
           <Button onClick={() => setOpen(true)} icon={Plus}>
             New

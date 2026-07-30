@@ -8,7 +8,9 @@ import {
   listQuantityProgress,
   recordQuantityProgress,
   reviseBudgetLine,
+  bulkUploadBudgetLines,
 } from "../../../api/budgetLines";
+import { BulkUploadControls } from "../../../components/ui/BulkUploadControls";
 import { listCostCodes } from "../../../api/costCodes";
 import { listWbsNodes } from "../../../api/wbsNodes";
 import { useAuth } from "../../../context/AuthContext";
@@ -119,7 +121,16 @@ export function BudgetTab({ projectId }: { projectId: string }) {
 
   return (
     <div>
-      <div className="mb-4 flex justify-end">
+      <div className="mb-4 flex items-center justify-end gap-2">
+        {hasPermission("budget.manage") && (
+          <BulkUploadControls
+            templateUrl={`/projects/${projectId}/budget-lines/template`}
+            templateFileName="budget_template.csv"
+            uploadMutationFn={(file) => bulkUploadBudgetLines(projectId, file)}
+            onSuccess={invalidate}
+            entityName="Budget"
+          />
+        )}
         {hasPermission("budget.manage") && (
           <Button onClick={() => setCreateOpen(true)} icon={Plus}>
             New

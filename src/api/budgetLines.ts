@@ -97,3 +97,12 @@ export async function recordQuantityProgress(
   });
   return data;
 }
+
+export async function bulkUploadBudgetLines(projectId: string, file: File) {
+  const formData = new FormData();
+  formData.append("file", file);
+  const { data } = await apiClient.post(`/projects/${projectId}/budget-lines/bulk-upload`, formData, {
+    headers: { "Content-Type": "multipart/form-data" },
+  });
+  return data;
+}

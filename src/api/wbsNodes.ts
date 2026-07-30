@@ -37,3 +37,12 @@ export async function updateWbsNode(id: string, patch: WbsNodePatch): Promise<Wb
   const { data } = await apiClient.patch(`/wbs-nodes/${id}`, patch);
   return data;
 }
+
+export async function bulkUploadWbsNodes(projectId: string, file: File) {
+  const formData = new FormData();
+  formData.append("file", file);
+  const { data } = await apiClient.post(`/projects/${projectId}/wbs-nodes/bulk-upload`, formData, {
+    headers: { "Content-Type": "multipart/form-data" },
+  });
+  return data;
+}

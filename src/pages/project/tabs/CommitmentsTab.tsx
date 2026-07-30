@@ -4,10 +4,12 @@ import { Plus, Trash2 } from "lucide-react";
 import {
   createCommitment,
   listCommitments,
+  bulkUploadCommitments,
   type CommitmentLineInput,
   type CommitmentStatus,
   type CommitmentType,
 } from "../../../api/commitments";
+import { BulkUploadControls } from "../../../components/ui/BulkUploadControls";
 import { listCostCodes } from "../../../api/costCodes";
 import { listVendors } from "../../../api/vendors";
 import { listWbsNodes } from "../../../api/wbsNodes";
@@ -90,7 +92,16 @@ export function CommitmentsTab({ projectId }: { projectId: string }) {
 
   return (
     <div>
-      <div className="mb-4 flex justify-end">
+      <div className="mb-4 flex items-center justify-end gap-2">
+        {hasPermission("commitment.manage") && (
+          <BulkUploadControls
+            templateUrl={`/projects/${projectId}/commitments/template`}
+            templateFileName="commitments_template.csv"
+            uploadMutationFn={(file) => bulkUploadCommitments(projectId, file)}
+            onSuccess={() => queryClient.invalidateQueries({ queryKey: ["commitments", projectId] })}
+            entityName="Commitment"
+          />
+        )}
         {hasPermission("commitment.manage") && (
           <Button onClick={() => setCreateOpen(true)} icon={Plus}>
             New

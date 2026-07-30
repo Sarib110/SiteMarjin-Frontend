@@ -37,3 +37,12 @@ export async function recordActualCost(projectId: string, input: RecordActualCos
   const { data } = await apiClient.post(`/projects/${projectId}/actual-costs`, input);
   return data;
 }
+
+export async function bulkUploadActualCosts(projectId: string, file: File) {
+  const formData = new FormData();
+  formData.append("file", file);
+  const { data } = await apiClient.post(`/projects/${projectId}/actual-costs/bulk-upload`, formData, {
+    headers: { "Content-Type": "multipart/form-data" },
+  });
+  return data;
+}

@@ -89,3 +89,12 @@ export async function closeCommitment(id: string): Promise<Commitment> {
   const { data } = await apiClient.post(`/commitments/${id}/close`);
   return data;
 }
+
+export async function bulkUploadCommitments(projectId: string, file: File) {
+  const formData = new FormData();
+  formData.append("file", file);
+  const { data } = await apiClient.post(`/projects/${projectId}/commitments/bulk-upload`, formData, {
+    headers: { "Content-Type": "multipart/form-data" },
+  });
+  return data;
+}

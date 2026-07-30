@@ -18,10 +18,10 @@ export function AuthShell({
         <div className="pointer-events-none absolute -right-16 -top-16 h-64 w-64 rounded-full bg-white/10" />
         <div className="pointer-events-none absolute -bottom-20 -left-10 h-72 w-72 rounded-full bg-white/10" />
         <div className="relative flex items-center gap-3 text-inverse">
-          <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-white/15">
-            <Building2 className="h-5 w-5" strokeWidth={1.75} />
+          <div className="flex h-12 w-12 items-center justify-center rounded-xl bg-white/15">
+            <Building2 className="h-6 w-6" strokeWidth={1.75} />
           </div>
-          <span className="text-xl font-semibold tracking-tight">SiteMargin</span>
+          <span className="text-2xl font-bold tracking-tight">SiteMargin</span>
         </div>
         <div className="relative max-w-sm text-inverse">
           <h2 className="mb-3 text-3xl font-semibold leading-tight tracking-tight">

@@ -2,7 +2,8 @@ import { useState, type FormEvent } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { Plus } from "lucide-react";
 import { listEmployees } from "../../../api/employees";
-import { assignProjectMember, listProjectMembers, updateProjectMember } from "../../../api/projectMembers";
+import { assignProjectMember, listProjectMembers, updateProjectMember, bulkUploadProjectMembers } from "../../../api/projectMembers";
+import { BulkUploadControls } from "../../../components/ui/BulkUploadControls";
 import { useAuth } from "../../../context/AuthContext";
 import { Button } from "../../../components/ui/Button";
 import { Input } from "../../../components/ui/Input";
@@ -54,7 +55,16 @@ export function TeamTab({ projectId }: { projectId: string }) {
 
   return (
     <div>
-      <div className="mb-4 flex justify-end">
+      <div className="mb-4 flex items-center justify-end gap-2">
+        {hasPermission("employee.manage") && (
+          <BulkUploadControls
+            templateUrl={`/projects/${projectId}/members/template`}
+            templateFileName="team_template.csv"
+            uploadMutationFn={(file) => bulkUploadProjectMembers(projectId, file)}
+            onSuccess={() => queryClient.invalidateQueries({ queryKey: ["project-members", projectId] })}
+            entityName="Team"
+          />
+        )}
         {hasPermission("employee.manage") && (
           <Button onClick={() => setOpen(true)} icon={Plus}>
             New
