@@ -189,7 +189,7 @@ export function ActualCostsTab({ projectId }: { projectId: string }) {
         </>
       )}
 
-      <Modal open={open} title="Record actual cost" onClose={() => setOpen(false)}>
+      <Modal open={open} title="Record actual cost" onClose={() => setOpen(false)} size="lg">
         <form
           onSubmit={(event: FormEvent) => {
             event.preventDefault();
@@ -201,65 +201,78 @@ export function ActualCostsTab({ projectId }: { projectId: string }) {
           {activeWbs.length === 0 ? (
             <p className="text-sm text-danger">Add an active WBS node before recording an actual cost.</p>
           ) : (
-            <label className="flex flex-col gap-1.5 text-sm">
-              <span className="font-medium text-heading">WBS</span>
-              <select
-                value={wbsNodeId}
-                onChange={(e) => setWbsNodeId(e.target.value)}
-                required
-                className={selectClass}
-              >
-                <option value="" disabled>
-                  Select a WBS node
-                </option>
-                {activeWbs.map((node) => (
-                  <option key={node.id} value={node.id}>
-                    {node.code} · {node.name}
+            <div className="grid gap-3 sm:grid-cols-2">
+              <label className="flex flex-col gap-1.5 text-sm">
+                <span className="font-medium text-heading">WBS</span>
+                <select
+                  value={wbsNodeId}
+                  onChange={(e) => setWbsNodeId(e.target.value)}
+                  required
+                  className={selectClass}
+                >
+                  <option value="" disabled>
+                    Select a WBS node
                   </option>
-                ))}
-              </select>
-            </label>
+                  {activeWbs.map((node) => (
+                    <option key={node.id} value={node.id}>
+                      {node.code} · {node.name}
+                    </option>
+                  ))}
+                </select>
+              </label>
+              <label className="flex flex-col gap-1.5 text-sm">
+                <span className="font-medium text-heading">Cost code</span>
+                <select
+                  value={costCodeId}
+                  onChange={(e) => setCostCodeId(e.target.value)}
+                  required
+                  className={selectClass}
+                >
+                  <option value="" disabled>
+                    Select a cost code
+                  </option>
+                  {costCodes.data?.items.map((code) => (
+                    <option key={code.id} value={code.id}>
+                      {code.code} · {code.name}
+                    </option>
+                  ))}
+                </select>
+              </label>
+              <label className="flex flex-col gap-1.5 text-sm">
+                <span className="font-medium text-heading">Cost type</span>
+                <CostTypeSelect value={costType} onChange={setCostType} />
+              </label>
+              <Input
+                label="Amount"
+                type="number"
+                step="0.01"
+                value={amount}
+                onChange={(e) => setAmount(e.target.value)}
+                required
+              />
+              <Input
+                label="Quantity"
+                type="number"
+                step="0.0001"
+                min="0"
+                value={quantity}
+                onChange={(e) => setQuantity(e.target.value)}
+                required
+              />
+              <label className="flex flex-col gap-1.5 text-sm">
+                <span className="font-medium text-heading">Unit</span>
+                <UnitSelect value={unit} onChange={setUnit} />
+              </label>
+              <Input
+                label="Incurred on"
+                type="date"
+                value={incurredOn}
+                onChange={(e) => setIncurredOn(e.target.value)}
+                required
+              />
+              <Input label="Description" value={description} onChange={(e) => setDescription(e.target.value)} />
+            </div>
           )}
-          <label className="flex flex-col gap-1.5 text-sm">
-            <span className="font-medium text-heading">Cost code</span>
-            <select
-              value={costCodeId}
-              onChange={(e) => setCostCodeId(e.target.value)}
-              required
-              className={selectClass}
-            >
-              <option value="" disabled>
-                Select a cost code
-              </option>
-              {costCodes.data?.items.map((code) => (
-                <option key={code.id} value={code.id}>
-                  {code.code} · {code.name}
-                </option>
-              ))}
-            </select>
-          </label>
-          <label className="flex flex-col gap-1.5 text-sm">
-            <span className="font-medium text-heading">Cost type</span>
-            <CostTypeSelect value={costType} onChange={setCostType} />
-          </label>
-          <div className="grid grid-cols-2 gap-3">
-            <Input
-              label="Quantity"
-              type="number"
-              step="0.0001"
-              min="0"
-              value={quantity}
-              onChange={(e) => setQuantity(e.target.value)}
-              required
-            />
-            <label className="flex flex-col gap-1.5 text-sm">
-              <span className="font-medium text-heading">Unit</span>
-              <UnitSelect value={unit} onChange={setUnit} />
-            </label>
-          </div>
-          <Input label="Amount" type="number" step="0.01" value={amount} onChange={(e) => setAmount(e.target.value)} required />
-          <Input label="Incurred on" type="date" value={incurredOn} onChange={(e) => setIncurredOn(e.target.value)} required />
-          <Input label="Description" value={description} onChange={(e) => setDescription(e.target.value)} />
           {error && <p className="text-sm text-danger">{error}</p>}
           <Button
             type="submit"

@@ -7,34 +7,41 @@ interface ModalProps {
   title: string;
   onClose: () => void;
   children: ReactNode;
-  size?: "md" | "lg";
+  size?: "md" | "lg" | "xl";
 }
+
+const sizeClass = {
+  md: "max-w-md",
+  lg: "max-w-xl",
+  xl: "max-w-3xl",
+} as const;
 
 export function Modal({ open, title, onClose, children, size = "md" }: ModalProps) {
   if (!open) return null;
 
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center p-4">
-      <div 
+      <div
         className="fixed inset-0 bg-dark/80 backdrop-blur-md transition-opacity duration-300"
         onClick={onClose}
       />
       <div
         className={cn(
-          "relative bg-surface border border-primary/20 rounded-2xl w-full p-6 shadow-lg shadow-primary/5 transition-all transform scale-100 duration-300 animate-in fade-in zoom-in-95 z-10",
-          size === "lg" ? "max-w-xl" : "max-w-md",
+          "relative z-10 flex max-h-[min(90vh,52rem)] w-full flex-col overflow-hidden rounded-2xl border border-primary/20 bg-surface shadow-lg shadow-primary/5 transition-all duration-300 animate-in fade-in zoom-in-95",
+          sizeClass[size],
         )}
       >
-        <div className="mb-4 flex items-center justify-between">
-          <h2 className="text-lg font-semibold tracking-tight text-heading m-0">{title}</h2>
+        <div className="flex shrink-0 items-center justify-between border-b border-border px-6 py-4">
+          <h2 className="m-0 pr-8 text-lg font-semibold tracking-tight text-heading">{title}</h2>
           <button
+            type="button"
             onClick={onClose}
-            className="absolute top-4 right-4 text-muted hover:text-heading hover:bg-page p-1 rounded-lg transition-all active:scale-95 cursor-pointer border border-border hover:border-primary/30"
+            className="absolute top-3.5 right-4 cursor-pointer rounded-lg border border-border p-1 text-muted transition-all hover:border-primary/30 hover:bg-page hover:text-heading active:scale-95"
           >
             <X className="h-4 w-4" />
           </button>
         </div>
-        {children}
+        <div className="overflow-y-auto px-6 py-5">{children}</div>
       </div>
     </div>
   );

@@ -1,6 +1,7 @@
 import { useState, type FormEvent } from "react";
 import { keepPreviousData, useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { Plus, History } from "lucide-react";
+import { Plus, History, ClipboardList, Pencil } from "lucide-react";
+import { Badge } from "../../../components/ui/Badge";
 import {
   createBudgetLine,
   listBudgetLines,
@@ -110,9 +111,11 @@ export function BudgetTab({ projectId }: { projectId: string }) {
     onSuccess: () => {
       invalidate();
       queryClient.invalidateQueries({ queryKey: ["budget-progress", progressId] });
+      setProgressId(null);
       setProgressQty("");
       setRecordedOn("");
       setProgressNote("");
+      setError("");
     },
     onError: (err: Error) => setError(err.message),
   });
@@ -204,19 +207,22 @@ export function BudgetTab({ projectId }: { projectId: string }) {
             <thead>
               <tr>
                 <Th className="w-[12%]">WBS</Th>
-                <Th className="w-[14%]">Cost code</Th>
-                <Th className="w-[10%]">Type</Th>
-                <Th className="w-[8%]">Qty</Th>
-                <Th className="w-[8%]">Done</Th>
-                <Th className="w-[7%]">%</Th>
-                <Th className="w-[7%]">Unit</Th>
-                <Th className="w-[12%]">Original</Th>
-                <Th className="w-[12%]">Current</Th>
-                <Th className="w-[10%]"></Th>
+                <Th className="w-[12%]">Cost code</Th>
+                <Th className="w-[8%]">Type</Th>
+                <Th className="w-[7%]">Qty</Th>
+                <Th className="w-[7%]">Done</Th>
+                <Th className="w-[6%]">%</Th>
+                <Th className="w-[6%]">Unit</Th>
+                <Th className="w-[10%]">Original</Th>
+                <Th className="w-[10%]">Current</Th>
+                <Th className="w-[10%]">Status</Th>
+                <Th className="w-[12%]">Action</Th>
               </tr>
             </thead>
           <tbody>
-            {items.map((line) => (
+            {items.map((line) => {
+              const isComplete = Number(line.percent_complete ?? 0) >= 100;
+              return (
               <Tr key={line.id}>
                 <Td className="font-medium text-heading">{wbsLabel(line.wbs_node_id)}</Td>
                 <Td>{costCodeLabel(line.cost_code_id)}</Td>
@@ -228,48 +234,60 @@ export function BudgetTab({ projectId }: { projectId: string }) {
                 <Td>{formatCurrency(line.original_amount)}</Td>
                 <Td>{formatCurrency(line.current_amount)}</Td>
                 <Td truncate={false}>
-                  <div className="flex flex-wrap items-center justify-end gap-2">
+                  <Badge tone={isComplete ? "success" : "neutral"}>
+                    {isComplete ? "Complete" : "Open"}
+                  </Badge>
+                </Td>
+                <Td truncate={false}>
+                  <div className="flex items-center gap-1">
                     <button
                       type="button"
+                      title="Revision history"
+                      aria-label="Revision history"
                       onClick={() => setHistoryId(line.id)}
-                      className="cursor-pointer text-muted hover:text-primary"
+                      className="cursor-pointer rounded-md p-1.5 text-muted hover:bg-page hover:text-heading"
                     >
                       <History className="h-4 w-4" />
                     </button>
                     <button
                       type="button"
+                      title="Record progress"
+                      aria-label="Record progress"
                       onClick={() => {
                         setProgressId(line.id);
                         setError("");
                       }}
-                      className="cursor-pointer text-xs font-medium text-primary hover:underline"
+                      className="cursor-pointer rounded-md p-1.5 text-muted hover:bg-page hover:text-heading"
                     >
-                      Progress
+                      <ClipboardList className="h-4 w-4" />
                     </button>
                     {hasPermission("budget.manage") && (
                       <button
                         type="button"
+                        title="Revise budget"
+                        aria-label="Revise budget"
                         onClick={() => {
                           setReviseId(line.id);
                           setAmount(line.current_amount);
                           setQuantity(line.quantity);
                         }}
-                        className="cursor-pointer text-xs font-medium text-primary hover:underline"
+                        className="cursor-pointer rounded-md p-1.5 text-muted hover:bg-page hover:text-heading"
                       >
-                        Revise
+                        <Pencil className="h-4 w-4" />
                       </button>
                     )}
                   </div>
                 </Td>
               </Tr>
-            ))}
+              );
+            })}
           </tbody>
         </Table>
           <Pagination total={total} limit={limit} offset={offset} onPageChange={setPage} />
         </>
       )}
 
-      <Modal open={createOpen} title="Add budget line" onClose={() => setCreateOpen(false)}>
+      <Modal open={createOpen} title="Add budget line" onClose={() => setCreateOpen(false)} size="lg">
         <form
           onSubmit={(event: FormEvent) => {
             event.preventDefault();
@@ -283,70 +301,70 @@ export function BudgetTab({ projectId }: { projectId: string }) {
               No WBS nodes yet. Create them under the WBS tab first.
             </p>
           ) : (
-            <label className="flex flex-col gap-1.5 text-sm">
-              <span className="font-medium text-heading">WBS</span>
-              <select
-                value={wbsNodeId}
-                onChange={(e) => setWbsNodeId(e.target.value)}
-                required
-                className="rounded-lg border border-border bg-surface px-3 py-2 text-sm text-heading outline-none focus:border-primary"
-              >
-                <option value="" disabled>
-                  Select a WBS node
-                </option>
-                {activeWbs.map((node) => (
-                  <option key={node.id} value={node.id}>
-                    {node.code} · {node.name}
+            <div className="grid gap-3 sm:grid-cols-2">
+              <label className="flex flex-col gap-1.5 text-sm">
+                <span className="font-medium text-heading">WBS</span>
+                <select
+                  value={wbsNodeId}
+                  onChange={(e) => setWbsNodeId(e.target.value)}
+                  required
+                  className="rounded-lg border border-border bg-surface px-3 py-2 text-sm text-heading outline-none focus:border-primary"
+                >
+                  <option value="" disabled>
+                    Select a WBS node
                   </option>
-                ))}
-              </select>
-            </label>
+                  {activeWbs.map((node) => (
+                    <option key={node.id} value={node.id}>
+                      {node.code} · {node.name}
+                    </option>
+                  ))}
+                </select>
+              </label>
+              <label className="flex flex-col gap-1.5 text-sm">
+                <span className="font-medium text-heading">Cost code</span>
+                <select
+                  value={costCodeId}
+                  onChange={(e) => setCostCodeId(e.target.value)}
+                  required
+                  className="rounded-lg border border-border bg-surface px-3 py-2 text-sm text-heading outline-none focus:border-primary"
+                >
+                  <option value="" disabled>
+                    Select a cost code
+                  </option>
+                  {costCodes.data?.items.map((code) => (
+                    <option key={code.id} value={code.id}>
+                      {code.code} · {code.name}
+                    </option>
+                  ))}
+                </select>
+              </label>
+              <label className="flex flex-col gap-1.5 text-sm">
+                <span className="font-medium text-heading">Cost type</span>
+                <CostTypeSelect value={costType} onChange={setCostType} />
+              </label>
+              <Input
+                label="Original amount"
+                type="number"
+                step="0.01"
+                value={amount}
+                onChange={(e) => setAmount(e.target.value)}
+                required
+              />
+              <Input
+                label="Quantity"
+                type="number"
+                step="0.0001"
+                min="0"
+                value={quantity}
+                onChange={(e) => setQuantity(e.target.value)}
+                required
+              />
+              <label className="flex flex-col gap-1.5 text-sm">
+                <span className="font-medium text-heading">Unit</span>
+                <UnitSelect value={unit} onChange={setUnit} />
+              </label>
+            </div>
           )}
-          <label className="flex flex-col gap-1.5 text-sm">
-            <span className="font-medium text-heading">Cost code</span>
-            <select
-              value={costCodeId}
-              onChange={(e) => setCostCodeId(e.target.value)}
-              required
-              className="rounded-lg border border-border bg-surface px-3 py-2 text-sm text-heading outline-none focus:border-primary"
-            >
-              <option value="" disabled>
-                Select a cost code
-              </option>
-              {costCodes.data?.items.map((code) => (
-                <option key={code.id} value={code.id}>
-                  {code.code} · {code.name}
-                </option>
-              ))}
-            </select>
-          </label>
-          <label className="flex flex-col gap-1.5 text-sm">
-            <span className="font-medium text-heading">Cost type</span>
-            <CostTypeSelect value={costType} onChange={setCostType} />
-          </label>
-          <div className="grid grid-cols-2 gap-3">
-            <Input
-              label="Quantity"
-              type="number"
-              step="0.0001"
-              min="0"
-              value={quantity}
-              onChange={(e) => setQuantity(e.target.value)}
-              required
-            />
-            <label className="flex flex-col gap-1.5 text-sm">
-              <span className="font-medium text-heading">Unit</span>
-              <UnitSelect value={unit} onChange={setUnit} />
-            </label>
-          </div>
-          <Input
-            label="Original amount"
-            type="number"
-            step="0.01"
-            value={amount}
-            onChange={(e) => setAmount(e.target.value)}
-            required
-          />
           {error && <p className="text-sm text-danger">{error}</p>}
           <Button
             type="submit"

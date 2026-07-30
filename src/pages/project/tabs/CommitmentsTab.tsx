@@ -91,9 +91,11 @@ export function CommitmentsTab({ projectId }: { projectId: string }) {
       queryClient.invalidateQueries({ queryKey: ["commitments", projectId] });
       setCreateOpen(false);
       setNumber("");
+      setType("purchase_order");
       setVendorId("");
       setRetentionPercent("0");
       setLines([emptyLine()]);
+      setError("");
     },
     onError: (err: Error) => setError(err.message),
   });
@@ -207,7 +209,15 @@ export function CommitmentsTab({ projectId }: { projectId: string }) {
         </>
       )}
 
-      <Modal open={createOpen} title="New commitment" onClose={() => setCreateOpen(false)}>
+      <Modal
+        open={createOpen}
+        title="New commitment"
+        size="xl"
+        onClose={() => {
+          setCreateOpen(false);
+          setError("");
+        }}
+      >
         <form
           onSubmit={(event: FormEvent) => {
             event.preventDefault();
@@ -216,48 +226,56 @@ export function CommitmentsTab({ projectId }: { projectId: string }) {
           }}
           className="flex flex-col gap-4"
         >
-          <Input label="Commitment number" placeholder="PO-1" value={number} onChange={(e) => setNumber(e.target.value)} required />
-          <label className="flex flex-col gap-1.5 text-sm">
-            <span className="font-medium text-heading">Type</span>
-            <select
-              value={type}
-              onChange={(e) => setType(e.target.value as CommitmentType)}
-              className={selectClass}
-            >
-              <option value="purchase_order">Purchase order</option>
-              <option value="subcontract">Subcontract</option>
-            </select>
-          </label>
-          <label className="flex flex-col gap-1.5 text-sm">
-            <span className="font-medium text-heading">Vendor</span>
-            <select
-              value={vendorId}
-              onChange={(e) => setVendorId(e.target.value)}
+          <div className="grid gap-3 sm:grid-cols-2">
+            <Input
+              label="Commitment number"
+              placeholder="PO-1"
+              value={number}
+              onChange={(e) => setNumber(e.target.value)}
               required
-              className={selectClass}
-            >
-              <option value="" disabled>
-                Select vendor
-              </option>
-              {activeVendors.map((vendor) => (
-                <option key={vendor.id} value={vendor.id}>
-                  {vendor.code} · {vendor.name}
+            />
+            <label className="flex flex-col gap-1.5 text-sm">
+              <span className="font-medium text-heading">Type</span>
+              <select
+                value={type}
+                onChange={(e) => setType(e.target.value as CommitmentType)}
+                className={selectClass}
+              >
+                <option value="purchase_order">Purchase order</option>
+                <option value="subcontract">Subcontract</option>
+              </select>
+            </label>
+            <label className="flex flex-col gap-1.5 text-sm">
+              <span className="font-medium text-heading">Vendor</span>
+              <select
+                value={vendorId}
+                onChange={(e) => setVendorId(e.target.value)}
+                required
+                className={selectClass}
+              >
+                <option value="" disabled>
+                  Select vendor
                 </option>
-              ))}
-            </select>
-          </label>
+                {activeVendors.map((vendor) => (
+                  <option key={vendor.id} value={vendor.id}>
+                    {vendor.code} · {vendor.name}
+                  </option>
+                ))}
+              </select>
+            </label>
+            <Input
+              label="Retention %"
+              type="number"
+              min="0"
+              max="100"
+              step="0.01"
+              value={retentionPercent}
+              onChange={(e) => setRetentionPercent(e.target.value)}
+            />
+          </div>
           {activeVendors.length === 0 && (
             <p className="text-sm text-danger">Add an active vendor before creating a commitment.</p>
           )}
-          <Input
-            label="Retention %"
-            type="number"
-            min="0"
-            max="100"
-            step="0.01"
-            value={retentionPercent}
-            onChange={(e) => setRetentionPercent(e.target.value)}
-          />
 
           <div className="flex flex-col gap-3">
             <span className="text-sm font-medium text-heading">Lines</span>
@@ -265,13 +283,13 @@ export function CommitmentsTab({ projectId }: { projectId: string }) {
               <p className="text-sm text-danger">Add an active WBS node before creating a commitment.</p>
             )}
             {lines.map((line, index) => (
-              <div key={index} className="flex flex-col gap-2 rounded-lg border border-border p-3">
-                <div className="flex flex-wrap items-end gap-2">
+              <div key={index} className="rounded-lg border border-border p-3">
+                <div className="grid gap-2 sm:grid-cols-6">
                   <select
                     value={line.wbs_node_id}
                     onChange={(e) => updateLine(index, { wbs_node_id: e.target.value })}
                     required
-                    className={`min-w-[8rem] flex-1 ${selectClass}`}
+                    className={`sm:col-span-2 ${selectClass}`}
                   >
                     <option value="" disabled>
                       WBS
@@ -286,7 +304,7 @@ export function CommitmentsTab({ projectId }: { projectId: string }) {
                     value={line.cost_code_id}
                     onChange={(e) => updateLine(index, { cost_code_id: e.target.value })}
                     required
-                    className={`min-w-[8rem] flex-1 ${selectClass}`}
+                    className={`sm:col-span-2 ${selectClass}`}
                   >
                     <option value="" disabled>
                       Cost code
@@ -300,10 +318,8 @@ export function CommitmentsTab({ projectId }: { projectId: string }) {
                   <CostTypeSelect
                     value={line.cost_type}
                     onChange={(value) => updateLine(index, { cost_type: value })}
-                    className={`w-36 ${selectClass}`}
+                    className={`sm:col-span-2 ${selectClass}`}
                   />
-                </div>
-                <div className="flex flex-wrap items-end gap-2">
                   <input
                     type="number"
                     step="0.0001"
@@ -312,30 +328,34 @@ export function CommitmentsTab({ projectId }: { projectId: string }) {
                     value={line.quantity}
                     onChange={(e) => updateLine(index, { quantity: e.target.value })}
                     required
-                    className={`w-24 ${selectClass}`}
+                    className={`sm:col-span-2 ${selectClass}`}
                   />
                   <UnitSelect
                     value={line.unit}
                     onChange={(value) => updateLine(index, { unit: value })}
-                    className={`w-28 ${selectClass}`}
+                    className={`sm:col-span-2 ${selectClass}`}
                   />
-                  <input
-                    type="number"
-                    step="0.01"
-                    placeholder="Amount"
-                    value={line.amount}
-                    onChange={(e) => updateLine(index, { amount: e.target.value })}
-                    required
-                    className={`w-28 ${selectClass}`}
-                  />
-                  <button
-                    type="button"
-                    onClick={() => setLines((prev) => prev.filter((_, i) => i !== index))}
-                    disabled={lines.length === 1}
-                    className="cursor-pointer p-2 text-muted hover:text-danger disabled:opacity-30"
-                  >
-                    <Trash2 className="h-4 w-4" />
-                  </button>
+                  <div className="flex items-center gap-2 sm:col-span-2">
+                    <input
+                      type="number"
+                      step="0.01"
+                      placeholder="Amount"
+                      value={line.amount}
+                      onChange={(e) => updateLine(index, { amount: e.target.value })}
+                      required
+                      className={`min-w-0 flex-1 ${selectClass}`}
+                    />
+                    <button
+                      type="button"
+                      title="Remove line"
+                      aria-label="Remove line"
+                      onClick={() => setLines((prev) => prev.filter((_, i) => i !== index))}
+                      disabled={lines.length === 1}
+                      className="shrink-0 cursor-pointer rounded-md p-2 text-muted hover:bg-page hover:text-danger disabled:opacity-30"
+                    >
+                      <Trash2 className="h-4 w-4" />
+                    </button>
+                  </div>
                 </div>
               </div>
             ))}
