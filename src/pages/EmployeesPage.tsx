@@ -1,10 +1,11 @@
 import { useState, type FormEvent } from "react";
-import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { keepPreviousData, useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { Plus } from "lucide-react";
 import { BulkUploadControls } from "../components/ui/BulkUploadControls";
 import { createEmployee, listEmployees, updateEmployee, bulkUploadEmployees, type Employee } from "../api/employees";
 import { listEmploymentTypes, type EmploymentTypeValue } from "../api/employmentTypes";
 import { useAuth } from "../context/AuthContext";
+import { useServerPagination } from "../hooks/useServerPagination";
 import { PageHeader } from "../components/ui/PageHeader";
 import { Button } from "../components/ui/Button";
 import { Input } from "../components/ui/Input";
@@ -12,6 +13,7 @@ import { Modal } from "../components/ui/Modal";
 import { Badge } from "../components/ui/Badge";
 import { EmptyState } from "../components/ui/EmptyState";
 import { PageSpinner } from "../components/ui/Spinner";
+import { Pagination } from "../components/ui/Pagination";
 import { Table, Th, Td, Tr } from "../components/ui/Table";
 
 type FormState = {
@@ -114,12 +116,17 @@ function updatePayload(form: FormState) {
 export function EmployeesPage() {
   const { hasPermission } = useAuth();
   const queryClient = useQueryClient();
+  const { page, setPage, limit, offset, reset } = useServerPagination();
   const [open, setOpen] = useState(false);
   const [editing, setEditing] = useState<Employee | null>(null);
   const [form, setForm] = useState<FormState>(emptyForm);
   const [error, setError] = useState("");
 
-  const query = useQuery({ queryKey: ["employees"], queryFn: () => listEmployees() });
+  const query = useQuery({
+    queryKey: ["employees", limit, offset],
+    queryFn: () => listEmployees(limit, offset),
+    placeholderData: keepPreviousData,
+  });
   const employmentTypes = useQuery({ queryKey: ["employment-types"], queryFn: listEmploymentTypes });
 
   const createMutation = useMutation({
@@ -130,6 +137,7 @@ export function EmployeesPage() {
         ...createPayload(form),
       }),
     onSuccess: () => {
+      reset();
       queryClient.invalidateQueries({ queryKey: ["employees"] });
       closeModal();
     },
@@ -193,85 +201,90 @@ export function EmployeesPage() {
   if (query.isLoading) return <PageSpinner />;
 
   const items = query.data?.items ?? [];
+  const total = query.data?.total ?? 0;
   const saving = createMutation.isPending || updateMutation.isPending;
 
   return (
-    <div>
+    <div className="min-w-0">
       <PageHeader
         title="Employees"
         description="People who can be assigned to project teams for labor tracking."
         actions={
-          <div className="flex items-center gap-2">
-            {hasPermission("employee.manage") && (
-              <BulkUploadControls 
-                templateUrl="/employees/template" 
+          hasPermission("employee.manage") ? (
+            <>
+              <BulkUploadControls
+                templateUrl="/employees/template"
                 templateFileName="employees_template.csv"
                 uploadMutationFn={bulkUploadEmployees}
-                onSuccess={() => queryClient.invalidateQueries({ queryKey: ["employees"] })}
+                onSuccess={() => {
+                  reset();
+                  queryClient.invalidateQueries({ queryKey: ["employees"] });
+                }}
                 entityName="Employee"
               />
-            )}
-            {hasPermission("employee.manage") && (
               <Button onClick={openCreate} icon={Plus}>
                 New
               </Button>
-            )}
-          </div>
+            </>
+          ) : undefined
         }
       />
 
       {items.length === 0 ? (
         <EmptyState message="No employees yet." />
       ) : (
-        <Table>
-          <thead>
-            <tr>
-              <Th>Code</Th>
-              <Th>Name</Th>
-              <Th>Title</Th>
-              <Th>Department</Th>
-              <Th>Trade</Th>
-              <Th>Rate</Th>
-              <Th>Status</Th>
-            </tr>
-          </thead>
-          <tbody>
-            {items.map((item) => (
-              <Tr
-                key={item.id}
-                className={hasPermission("employee.manage") ? "cursor-pointer" : undefined}
-                onClick={() => openEdit(item)}
-              >
-                <Td className="font-medium text-heading">{item.code}</Td>
-                <Td>{item.full_name}</Td>
-                <Td>{item.job_title ?? "—"}</Td>
-                <Td>{item.department ?? "—"}</Td>
-                <Td>{item.trade ?? "—"}</Td>
-                <Td>{item.default_hourly_rate ?? "—"}</Td>
-                <Td>
-                  {hasPermission("employee.manage") ? (
-                    <button
-                      type="button"
-                      onClick={(event) => {
-                        event.stopPropagation();
-                        toggleMutation.mutate({ id: item.id, is_active: !item.is_active });
-                      }}
-                      className="cursor-pointer"
-                    >
+        <>
+          <Table>
+            <thead>
+              <tr>
+                <Th className="w-[12%]">Code</Th>
+                <Th className="w-[20%]">Name</Th>
+                <Th className="w-[16%]">Title</Th>
+                <Th className="w-[14%]">Department</Th>
+                <Th className="w-[14%]">Trade</Th>
+                <Th className="w-[12%]">Rate</Th>
+                <Th className="w-[12%]">Status</Th>
+              </tr>
+            </thead>
+            <tbody>
+              {items.map((item) => (
+                <Tr
+                  key={item.id}
+                  className={hasPermission("employee.manage") ? "cursor-pointer" : undefined}
+                  onClick={() => openEdit(item)}
+                >
+                  <Td className="font-medium text-heading">{item.code}</Td>
+                  <Td>{item.full_name}</Td>
+                  <Td>{item.job_title ?? "—"}</Td>
+                  <Td>{item.department ?? "—"}</Td>
+                  <Td>{item.trade ?? "—"}</Td>
+                  <Td>{item.default_hourly_rate ?? "—"}</Td>
+                  <Td truncate={false}>
+                    {hasPermission("employee.manage") ? (
+                      <button
+                        type="button"
+                        onClick={(event) => {
+                          event.stopPropagation();
+                          toggleMutation.mutate({ id: item.id, is_active: !item.is_active });
+                        }}
+                        className="cursor-pointer"
+                      >
+                        <Badge tone={item.is_active ? "success" : "neutral"}>
+                          {item.is_active ? "active" : "inactive"}
+                        </Badge>
+                      </button>
+                    ) : (
                       <Badge tone={item.is_active ? "success" : "neutral"}>
                         {item.is_active ? "active" : "inactive"}
                       </Badge>
-                    </button>
-                  ) : (
-                    <Badge tone={item.is_active ? "success" : "neutral"}>
-                      {item.is_active ? "active" : "inactive"}
-                    </Badge>
-                  )}
-                </Td>
-              </Tr>
-            ))}
-          </tbody>
-        </Table>
+                    )}
+                  </Td>
+                </Tr>
+              ))}
+            </tbody>
+          </Table>
+          <Pagination total={total} limit={limit} offset={offset} onPageChange={setPage} />
+        </>
       )}
 
       <Modal open={open} title={editing ? "Edit employee" : "New employee"} onClose={closeModal} size="lg">

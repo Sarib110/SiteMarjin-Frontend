@@ -9,7 +9,7 @@ export interface CostCode extends Audited {
   is_active: boolean;
 }
 
-export async function listCostCodes(limit = 200, offset = 0): Promise<Page<CostCode>> {
+export async function listCostCodes(limit = 10, offset = 0): Promise<Page<CostCode>> {
   const { data } = await apiClient.get<Page<CostCode>>("/cost-codes", { params: { limit, offset } });
   return data;
 }

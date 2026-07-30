@@ -1,4 +1,5 @@
 import { apiClient } from "./client";
+import type { Page } from "../types/api";
 
 export interface PortfolioSummary {
   project_count: number;
@@ -29,12 +30,17 @@ export interface PortfolioProject {
 
 export interface PortfolioCostReport {
   summary: PortfolioSummary;
-  projects: PortfolioProject[];
+  projects: Page<PortfolioProject>;
+  chart_projects: PortfolioProject[];
 }
 
-export async function getPortfolioCostReport(includeClosed = false): Promise<PortfolioCostReport> {
+export async function getPortfolioCostReport(
+  includeClosed = false,
+  limit = 10,
+  offset = 0,
+): Promise<PortfolioCostReport> {
   const { data } = await apiClient.get<PortfolioCostReport>("/portfolio/cost-report", {
-    params: { include_closed: includeClosed },
+    params: { include_closed: includeClosed, limit, offset },
   });
   return data;
 }

@@ -59,7 +59,7 @@ export function Button({
         style={{
           width: widthStyle,
           height: `${height}px`,
-          transform: showHover ? "translateX(-12px)" : "translateX(0)",
+          transform: showHover ? "translateX(-8px)" : "translateX(0)",
           border: "none",
           background: "none",
           padding: 0,

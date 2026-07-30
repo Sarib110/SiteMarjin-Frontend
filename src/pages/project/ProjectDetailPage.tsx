@@ -55,28 +55,27 @@ export function ProjectDetailPage() {
   const project = query.data;
 
   return (
-    <div>
+    <div className="min-w-0">
       <Link to="/projects" className="mb-4 inline-flex items-center gap-1 text-sm text-muted hover:text-primary">
         <ChevronLeft className="h-4 w-4" /> Projects
       </Link>
 
-      <div className="mb-6 flex items-center justify-between">
-        <div>
-          <div className="flex items-center gap-3">
-            <h1 className="text-xl font-semibold text-heading">{project.name}</h1>
-            <Badge tone={statusTone[project.status]}>{project.status.replace("_", " ")}</Badge>
-          </div>
-          <p className="mt-1 text-sm text-muted">{project.code}</p>
+      <div className="mb-6 min-w-0">
+        <div className="flex min-w-0 flex-wrap items-center gap-3">
+          <h1 className="truncate text-xl font-semibold text-heading">{project.name}</h1>
+          <Badge tone={statusTone[project.status]}>{project.status.replace("_", " ")}</Badge>
         </div>
+        <p className="mt-1 text-sm text-muted">{project.code}</p>
       </div>
 
-      <div className="mb-6 flex gap-1 border-b border-border">
+      <div className="mb-6 flex gap-1 overflow-x-auto border-b border-border">
         {tabs.map((item) => (
           <button
             key={item.key}
+            type="button"
             onClick={() => setTab(item.key)}
             className={
-              "cursor-pointer border-b-2 px-3 py-2.5 text-sm font-medium transition-colors " +
+              "cursor-pointer whitespace-nowrap border-b-2 px-3 py-2.5 text-sm font-medium transition-colors " +
               (tab === item.key ? "border-primary text-primary" : "border-transparent text-muted hover:text-heading")
             }
           >

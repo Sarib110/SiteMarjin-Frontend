@@ -12,7 +12,7 @@ export interface Project extends Audited {
   end_date: string | null;
 }
 
-export async function listProjects(limit = 200, offset = 0): Promise<Page<Project>> {
+export async function listProjects(limit = 10, offset = 0): Promise<Page<Project>> {
   const { data } = await apiClient.get<Page<Project>>("/projects", { params: { limit, offset } });
   return data;
 }

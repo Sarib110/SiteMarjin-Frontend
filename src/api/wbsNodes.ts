@@ -21,9 +21,9 @@ export interface CreateWbsNodeInput {
 
 type WbsNodePatch = Partial<Pick<WbsNode, "name" | "description" | "sort_order" | "is_active">>;
 
-export async function listWbsNodes(projectId: string): Promise<Page<WbsNode>> {
+export async function listWbsNodes(projectId: string, limit = 10, offset = 0): Promise<Page<WbsNode>> {
   const { data } = await apiClient.get<Page<WbsNode>>(`/projects/${projectId}/wbs-nodes`, {
-    params: { limit: 200 },
+    params: { limit, offset },
   });
   return data;
 }

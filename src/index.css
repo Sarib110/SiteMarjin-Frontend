@@ -64,7 +64,7 @@ body {
 }
 
 .goobutton-wrapper:hover {
-  transform: translateX(-16px);
+  transform: translateX(-8px);
 }
 
 .goobutton {

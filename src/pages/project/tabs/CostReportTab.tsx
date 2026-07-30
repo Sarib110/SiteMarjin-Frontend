@@ -15,7 +15,8 @@ import { Modal } from "../../../components/ui/Modal";
 import { Input } from "../../../components/ui/Input";
 import { Button } from "../../../components/ui/Button";
 import { ForecastVisuals } from "../../../components/forecast/ForecastVisuals";
-import { cn, formatCurrency } from "../../../lib/utils";
+import { cn, formatCompactCurrency, formatCurrency } from "../../../lib/utils";
+import { SummaryTile } from "../../../components/ui/SummaryTile";
 
 const methodLabel: Record<ForecastMethod, string> = {
   performance: "Performance",
@@ -31,26 +32,6 @@ function formatPercent(value: string | null) {
 function moneyTone(value: string | null, dangerWhenNegative = true) {
   if (value == null) return undefined;
   return dangerWhenNegative && Number(value) < 0 ? "text-danger" : undefined;
-}
-
-function SummaryTile({
-  label,
-  value,
-  hint,
-  tone,
-}: {
-  label: string;
-  value: string;
-  hint?: string;
-  tone?: string;
-}) {
-  return (
-    <div className="rounded-xl border border-border bg-surface px-4 py-3">
-      <p className="text-xs font-medium uppercase tracking-wide text-muted">{label}</p>
-      <p className={cn("mt-1 text-lg font-semibold text-heading", tone)}>{value}</p>
-      {hint && <p className="mt-0.5 text-xs text-muted">{hint}</p>}
-    </div>
-  );
 }
 
 export function CostReportTab({ projectId }: { projectId: string }) {
@@ -105,15 +86,38 @@ export function CostReportTab({ projectId }: { projectId: string }) {
         </p>
       </div>
 
-      <div className="grid grid-cols-2 gap-3 lg:grid-cols-4 xl:grid-cols-8">
-        <SummaryTile label="Current budget" value={formatCurrency(summary.current_budget)} />
-        <SummaryTile label="Committed" value={formatCurrency(summary.committed)} />
-        <SummaryTile label="Actual" value={formatCurrency(summary.actual)} />
-        <SummaryTile label="ETC" value={formatCurrency(summary.etc)} hint="Still to spend" />
-        <SummaryTile label="EAC" value={formatCurrency(summary.eac)} hint="Expected at finish" />
+      <div className="grid grid-cols-2 gap-3 md:grid-cols-4">
+        <SummaryTile
+          label="Current budget"
+          value={formatCompactCurrency(summary.current_budget)}
+          title={formatCurrency(summary.current_budget)}
+        />
+        <SummaryTile
+          label="Committed"
+          value={formatCompactCurrency(summary.committed)}
+          title={formatCurrency(summary.committed)}
+        />
+        <SummaryTile
+          label="Actual"
+          value={formatCompactCurrency(summary.actual)}
+          title={formatCurrency(summary.actual)}
+        />
+        <SummaryTile
+          label="ETC"
+          value={formatCompactCurrency(summary.etc)}
+          title={formatCurrency(summary.etc)}
+          hint="Still to spend"
+        />
+        <SummaryTile
+          label="EAC"
+          value={formatCompactCurrency(summary.eac)}
+          title={formatCurrency(summary.eac)}
+          hint="Expected at finish"
+        />
         <SummaryTile
           label="VAC"
-          value={formatCurrency(summary.vac)}
+          value={formatCompactCurrency(summary.vac)}
+          title={formatCurrency(summary.vac)}
           hint={Number(summary.vac) < 0 ? "Projected overrun" : "Under / on budget"}
           tone={moneyTone(summary.vac)}
         />
@@ -157,7 +161,7 @@ export function CostReportTab({ projectId }: { projectId: string }) {
                   key={`${line.wbs_node_id}-${line.cost_code_id}-${line.cost_type}`}
                   className={cn(atRisk && "bg-danger/5")}
                 >
-                  <Td className="font-medium text-heading whitespace-nowrap">
+                  <Td truncate={false} className="font-medium text-heading whitespace-nowrap">
                     {line.wbs_code} · {line.wbs_name}
                   </Td>
                   <Td className="whitespace-nowrap">

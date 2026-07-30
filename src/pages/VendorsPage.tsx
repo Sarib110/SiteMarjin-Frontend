@@ -1,9 +1,10 @@
 import { useState, type FormEvent } from "react";
-import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { keepPreviousData, useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { Plus } from "lucide-react";
 import { BulkUploadControls } from "../components/ui/BulkUploadControls";
 import { createVendor, listVendors, updateVendor, bulkUploadVendors } from "../api/vendors";
 import { useAuth } from "../context/AuthContext";
+import { useServerPagination } from "../hooks/useServerPagination";
 import { PageHeader } from "../components/ui/PageHeader";
 import { Button } from "../components/ui/Button";
 import { Input } from "../components/ui/Input";
@@ -11,11 +12,13 @@ import { Modal } from "../components/ui/Modal";
 import { Badge } from "../components/ui/Badge";
 import { EmptyState } from "../components/ui/EmptyState";
 import { PageSpinner } from "../components/ui/Spinner";
+import { Pagination } from "../components/ui/Pagination";
 import { Table, Th, Td, Tr } from "../components/ui/Table";
 
 export function VendorsPage() {
   const { hasPermission } = useAuth();
   const queryClient = useQueryClient();
+  const { page, setPage, limit, offset, reset } = useServerPagination();
   const [open, setOpen] = useState(false);
   const [code, setCode] = useState("");
   const [name, setName] = useState("");
@@ -24,7 +27,11 @@ export function VendorsPage() {
   const [phone, setPhone] = useState("");
   const [error, setError] = useState("");
 
-  const query = useQuery({ queryKey: ["vendors"], queryFn: () => listVendors() });
+  const query = useQuery({
+    queryKey: ["vendors", limit, offset],
+    queryFn: () => listVendors(limit, offset),
+    placeholderData: keepPreviousData,
+  });
 
   const createMutation = useMutation({
     mutationFn: () =>
@@ -36,6 +43,7 @@ export function VendorsPage() {
         phone: phone || undefined,
       }),
     onSuccess: () => {
+      reset();
       queryClient.invalidateQueries({ queryKey: ["vendors"] });
       setOpen(false);
       setCode("");
@@ -62,70 +70,76 @@ export function VendorsPage() {
   if (query.isLoading) return <PageSpinner />;
 
   const items = query.data?.items ?? [];
+  const total = query.data?.total ?? 0;
 
   return (
-    <div>
+    <div className="min-w-0">
       <PageHeader
         title="Vendors"
         description="Suppliers and subcontractors used on purchase orders and subcontracts."
         actions={
-          <div className="flex items-center gap-2">
-            {hasPermission("vendor.manage") && (
-              <BulkUploadControls 
-                templateUrl="/vendors/template" 
+          hasPermission("vendor.manage") ? (
+            <>
+              <BulkUploadControls
+                templateUrl="/vendors/template"
                 templateFileName="vendors_template.csv"
                 uploadMutationFn={bulkUploadVendors}
-                onSuccess={() => queryClient.invalidateQueries({ queryKey: ["vendors"] })}
+                onSuccess={() => {
+                  reset();
+                  queryClient.invalidateQueries({ queryKey: ["vendors"] });
+                }}
                 entityName="Vendor"
               />
-            )}
-            {hasPermission("vendor.manage") && (
               <Button onClick={() => setOpen(true)} icon={Plus}>
                 New
               </Button>
-            )}
-          </div>
+            </>
+          ) : undefined
         }
       />
 
       {items.length === 0 ? (
         <EmptyState message="No vendors yet." />
       ) : (
-        <Table>
-          <thead>
-            <tr>
-              <Th>Code</Th>
-              <Th>Name</Th>
-              <Th>Contact</Th>
-              <Th>Status</Th>
-            </tr>
-          </thead>
-          <tbody>
-            {items.map((item) => (
-              <Tr key={item.id}>
-                <Td className="font-medium text-heading">{item.code}</Td>
-                <Td>{item.name}</Td>
-                <Td>{item.contact_name ?? item.email ?? "—"}</Td>
-                <Td>
-                  {hasPermission("vendor.manage") ? (
-                    <button
-                      onClick={() => toggleMutation.mutate({ id: item.id, is_active: !item.is_active })}
-                      className="cursor-pointer"
-                    >
+        <>
+          <Table>
+            <thead>
+              <tr>
+                <Th className="w-[18%]">Code</Th>
+                <Th className="w-[32%]">Name</Th>
+                <Th className="w-[30%]">Contact</Th>
+                <Th className="w-[20%]">Status</Th>
+              </tr>
+            </thead>
+            <tbody>
+              {items.map((item) => (
+                <Tr key={item.id}>
+                  <Td className="font-medium text-heading">{item.code}</Td>
+                  <Td>{item.name}</Td>
+                  <Td>{item.contact_name ?? item.email ?? "—"}</Td>
+                  <Td truncate={false}>
+                    {hasPermission("vendor.manage") ? (
+                      <button
+                        type="button"
+                        onClick={() => toggleMutation.mutate({ id: item.id, is_active: !item.is_active })}
+                        className="cursor-pointer"
+                      >
+                        <Badge tone={item.is_active ? "success" : "neutral"}>
+                          {item.is_active ? "active" : "inactive"}
+                        </Badge>
+                      </button>
+                    ) : (
                       <Badge tone={item.is_active ? "success" : "neutral"}>
                         {item.is_active ? "active" : "inactive"}
                       </Badge>
-                    </button>
-                  ) : (
-                    <Badge tone={item.is_active ? "success" : "neutral"}>
-                      {item.is_active ? "active" : "inactive"}
-                    </Badge>
-                  )}
-                </Td>
-              </Tr>
-            ))}
-          </tbody>
-        </Table>
+                    )}
+                  </Td>
+                </Tr>
+              ))}
+            </tbody>
+          </Table>
+          <Pagination total={total} limit={limit} offset={offset} onPageChange={setPage} />
+        </>
       )}
 
       <Modal open={open} title="New vendor" onClose={() => setOpen(false)}>
@@ -136,7 +150,7 @@ export function VendorsPage() {
           <Input label="Email" type="email" value={email} onChange={(e) => setEmail(e.target.value)} />
           <Input label="Phone" value={phone} onChange={(e) => setPhone(e.target.value)} />
           {error && <p className="text-sm text-danger">{error}</p>}
-          <Button type="submit" disabled={createMutation.isPending} className="justify-center">
+          <Button type="submit" disabled={createMutation.isPending} fullWidth className="justify-center">
             Create
           </Button>
         </form>

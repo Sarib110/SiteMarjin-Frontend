@@ -55,7 +55,7 @@ export function CommitmentDetailModal({ commitmentId, projectId, costCodes, onCl
     queryKey: ["change-orders", commitmentId],
     queryFn: () => listChangeOrders(commitmentId),
   });
-  const wbsNodes = useQuery({ queryKey: ["wbs-nodes", projectId], queryFn: () => listWbsNodes(projectId) });
+  const wbsNodes = useQuery({ queryKey: ["wbs-nodes", projectId, "options"], queryFn: () => listWbsNodes(projectId, 200, 0) });
   const activeWbs = (wbsNodes.data?.items ?? []).filter((node) => node.is_active);
 
   const invalidate = () => {

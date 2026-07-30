@@ -1,10 +1,11 @@
 import { useState, type FormEvent } from "react";
-import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { keepPreviousData, useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useNavigate } from "react-router-dom";
 import { Plus } from "lucide-react";
 import { BulkUploadControls } from "../components/ui/BulkUploadControls";
 import { createProject, listProjects, bulkUploadProjects } from "../api/projects";
 import { useAuth } from "../context/AuthContext";
+import { useServerPagination } from "../hooks/useServerPagination";
 import { PageHeader } from "../components/ui/PageHeader";
 import { Button } from "../components/ui/Button";
 import { Input } from "../components/ui/Input";
@@ -12,6 +13,7 @@ import { Modal } from "../components/ui/Modal";
 import { Badge } from "../components/ui/Badge";
 import { EmptyState } from "../components/ui/EmptyState";
 import { PageSpinner } from "../components/ui/Spinner";
+import { Pagination } from "../components/ui/Pagination";
 import { Table, Th, Td, Tr } from "../components/ui/Table";
 import { formatDate } from "../lib/utils";
 
@@ -21,12 +23,17 @@ export function ProjectsPage() {
   const { hasPermission } = useAuth();
   const navigate = useNavigate();
   const queryClient = useQueryClient();
+  const { page, setPage, limit, offset, reset } = useServerPagination();
   const [open, setOpen] = useState(false);
   const [code, setCode] = useState("");
   const [name, setName] = useState("");
   const [error, setError] = useState("");
 
-  const query = useQuery({ queryKey: ["projects"], queryFn: () => listProjects() });
+  const query = useQuery({
+    queryKey: ["projects", limit, offset],
+    queryFn: () => listProjects(limit, offset),
+    placeholderData: keepPreviousData,
+  });
 
   const createMutation = useMutation({
     mutationFn: () => createProject({ code, name }),
@@ -47,57 +54,62 @@ export function ProjectsPage() {
   if (query.isLoading) return <PageSpinner />;
 
   const items = query.data?.items ?? [];
+  const total = query.data?.total ?? 0;
 
   return (
-    <div>
+    <div className="min-w-0">
       <PageHeader
         title="Projects"
         description="Every project under cost control."
         actions={
-          <div className="flex items-center gap-2">
-            {hasPermission("project.create") && (
-              <BulkUploadControls 
-                templateUrl="/projects/template" 
+          hasPermission("project.create") ? (
+            <>
+              <BulkUploadControls
+                templateUrl="/projects/template"
                 templateFileName="projects_template.csv"
                 uploadMutationFn={bulkUploadProjects}
-                onSuccess={() => queryClient.invalidateQueries({ queryKey: ["projects"] })}
+                onSuccess={() => {
+                  reset();
+                  queryClient.invalidateQueries({ queryKey: ["projects"] });
+                }}
                 entityName="Project"
               />
-            )}
-            {hasPermission("project.create") && (
               <Button onClick={() => setOpen(true)} icon={Plus}>
                 New
               </Button>
-            )}
-          </div>
+            </>
+          ) : undefined
         }
       />
 
       {items.length === 0 ? (
         <EmptyState message="No projects yet." />
       ) : (
-        <Table>
-          <thead>
-            <tr>
-              <Th>Code</Th>
-              <Th>Name</Th>
-              <Th>Status</Th>
-              <Th>Created</Th>
-            </tr>
-          </thead>
-          <tbody>
-            {items.map((project) => (
-              <Tr key={project.id} className="cursor-pointer" onClick={() => navigate(`/projects/${project.id}`)}>
-                <Td className="font-medium text-heading">{project.code}</Td>
-                <Td>{project.name}</Td>
-                <Td>
-                  <Badge tone={statusTone[project.status]}>{project.status.replace("_", " ")}</Badge>
-                </Td>
-                <Td>{formatDate(project.created_at)}</Td>
-              </Tr>
-            ))}
-          </tbody>
-        </Table>
+        <>
+          <Table>
+            <thead>
+              <tr>
+                <Th className="w-[18%]">Code</Th>
+                <Th className="w-[42%]">Name</Th>
+                <Th className="w-[20%]">Status</Th>
+                <Th className="w-[20%]">Created</Th>
+              </tr>
+            </thead>
+            <tbody>
+              {items.map((project) => (
+                <Tr key={project.id} className="cursor-pointer" onClick={() => navigate(`/projects/${project.id}`)}>
+                  <Td className="font-medium text-heading">{project.code}</Td>
+                  <Td>{project.name}</Td>
+                  <Td truncate={false}>
+                    <Badge tone={statusTone[project.status]}>{project.status.replace("_", " ")}</Badge>
+                  </Td>
+                  <Td>{formatDate(project.created_at)}</Td>
+                </Tr>
+              ))}
+            </tbody>
+          </Table>
+          <Pagination total={total} limit={limit} offset={offset} onPageChange={setPage} />
+        </>
       )}
 
       <Modal open={open} title="New project" onClose={() => setOpen(false)}>
@@ -105,7 +117,7 @@ export function ProjectsPage() {
           <Input label="Code" placeholder="PRJ-100" value={code} onChange={(e) => setCode(e.target.value)} required />
           <Input label="Name" placeholder="Downtown Tower" value={name} onChange={(e) => setName(e.target.value)} required />
           {error && <p className="text-sm text-danger">{error}</p>}
-          <Button type="submit" disabled={createMutation.isPending} className="justify-center">
+          <Button type="submit" disabled={createMutation.isPending} fullWidth className="justify-center">
             Create
           </Button>
         </form>

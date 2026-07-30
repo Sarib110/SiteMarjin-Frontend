@@ -26,9 +26,9 @@ export interface RecordActualCostInput {
   description?: string;
 }
 
-export async function listActualCosts(projectId: string): Promise<Page<ActualCost>> {
+export async function listActualCosts(projectId: string, limit = 10, offset = 0): Promise<Page<ActualCost>> {
   const { data } = await apiClient.get<Page<ActualCost>>(`/projects/${projectId}/actual-costs`, {
-    params: { limit: 200 },
+    params: { limit, offset },
   });
   return data;
 }

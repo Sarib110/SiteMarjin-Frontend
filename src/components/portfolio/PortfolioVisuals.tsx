@@ -9,7 +9,6 @@ import {
   PolarAngleAxis,
   RadialBar,
   RadialBarChart,
-  ReferenceLine,
   ResponsiveContainer,
   Tooltip,
   XAxis,
@@ -24,8 +23,6 @@ const COLORS = {
   actual: "#0f766e",
   etc: "#d97706",
   eac: "#0f172a",
-  positive: "#16a34a",
-  negative: "#dc2626",
   healthy: "#16a34a",
   risk: "#dc2626",
   track: "#e2e8f0",
@@ -105,19 +102,6 @@ export function PortfolioVisuals({
         budget: Number(project.current_budget),
         eac: Number(project.eac),
       })),
-    [projects],
-  );
-
-  const vacByProject = useMemo(
-    () =>
-      [...projects]
-        .map((project) => ({
-          name: project.code,
-          fullName: `${project.code} · ${project.name}`,
-          vac: Number(project.vac),
-          atRisk: project.at_risk,
-        }))
-        .sort((a, b) => a.vac - b.vac),
     [projects],
   );
 
@@ -231,53 +215,6 @@ export function PortfolioVisuals({
             </PieChart>
           </ResponsiveContainer>
         )}
-      </ChartPanel>
-
-      <ChartPanel
-        className="xl:col-span-12"
-        title="Variance at completion by project"
-        subtitle="Red / left of zero = projected overrun. Sorted worst first."
-      >
-        <ResponsiveContainer width="100%" height={Math.max(220, vacByProject.length * 44)}>
-          <BarChart layout="vertical" data={vacByProject} margin={{ top: 4, right: 24, left: 8, bottom: 4 }}>
-            <XAxis
-              type="number"
-              tick={{ fill: COLORS.muted, fontSize: 11 }}
-              axisLine={false}
-              tickLine={false}
-              tickFormatter={compact}
-            />
-            <YAxis
-              type="category"
-              dataKey="name"
-              width={72}
-              tick={{ fill: COLORS.muted, fontSize: 11 }}
-              axisLine={false}
-              tickLine={false}
-            />
-            <Tooltip
-              content={({ active, payload }) => {
-                if (!active || !payload?.[0]) return null;
-                const row = payload[0].payload as { fullName: string; vac: number; atRisk: boolean };
-                return (
-                  <div className="rounded-lg border border-border bg-surface px-3 py-2 text-xs shadow-sm">
-                    <p className="mb-1 font-medium text-heading">{row.fullName}</p>
-                    <p className={row.atRisk ? "text-danger" : "text-success"}>
-                      VAC: {formatCurrency(row.vac)} {row.atRisk ? "(at risk)" : "(healthy)"}
-                    </p>
-                  </div>
-                );
-              }}
-              cursor={{ fill: "rgba(15, 23, 42, 0.04)" }}
-            />
-            <ReferenceLine x={0} stroke={COLORS.track} />
-            <Bar dataKey="vac" name="VAC" radius={[0, 6, 6, 0]} maxBarSize={22} animationDuration={700}>
-              {vacByProject.map((entry) => (
-                <Cell key={entry.name} fill={entry.vac < 0 ? COLORS.negative : COLORS.positive} />
-              ))}
-            </Bar>
-          </BarChart>
-        </ResponsiveContainer>
       </ChartPanel>
     </div>
   );

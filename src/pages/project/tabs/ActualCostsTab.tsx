@@ -1,26 +1,29 @@
 import { useState, type FormEvent } from "react";
-import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { keepPreviousData, useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { Plus } from "lucide-react";
 import { listActualCosts, recordActualCost, bulkUploadActualCosts } from "../../../api/actualCosts";
 import { BulkUploadControls } from "../../../components/ui/BulkUploadControls";
 import { listCostCodes } from "../../../api/costCodes";
 import { listWbsNodes } from "../../../api/wbsNodes";
 import { useAuth } from "../../../context/AuthContext";
+import { useServerPagination } from "../../../hooks/useServerPagination";
 import { Button } from "../../../components/ui/Button";
 import { Input } from "../../../components/ui/Input";
 import { Modal } from "../../../components/ui/Modal";
 import { EmptyState } from "../../../components/ui/EmptyState";
+import { Pagination } from "../../../components/ui/Pagination";
 import { Table, Th, Td, Tr } from "../../../components/ui/Table";
 import { CostTypeSelect } from "../../../components/CostTypeSelect";
 import { UnitSelect } from "../../../components/UnitSelect";
 import { formatCurrency, formatDate } from "../../../lib/utils";
 
-const selectClass = "w-full h-[40px] px-3.5 rounded-xl bg-surface border border-border text-heading font-medium text-sm outline-none focus:border-primary focus:ring-2 focus:ring-primary/20";
-  "rounded-lg border border-border bg-surface px-3 py-2 text-sm text-heading outline-none focus:border-primary";
+const selectClass =
+  "w-full h-[40px] px-3.5 rounded-xl bg-surface border border-border text-heading font-medium text-sm outline-none focus:border-primary focus:ring-2 focus:ring-primary/20";
 
 export function ActualCostsTab({ projectId }: { projectId: string }) {
   const { hasPermission } = useAuth();
   const queryClient = useQueryClient();
+  const { page, setPage, limit, offset, reset } = useServerPagination();
   const [open, setOpen] = useState(false);
   const [wbsNodeId, setWbsNodeId] = useState("");
   const [costCodeId, setCostCodeId] = useState("");
@@ -32,9 +35,16 @@ export function ActualCostsTab({ projectId }: { projectId: string }) {
   const [description, setDescription] = useState("");
   const [error, setError] = useState("");
 
-  const actualCosts = useQuery({ queryKey: ["actual-costs", projectId], queryFn: () => listActualCosts(projectId) });
-  const costCodes = useQuery({ queryKey: ["cost-codes"], queryFn: () => listCostCodes() });
-  const wbsNodes = useQuery({ queryKey: ["wbs-nodes", projectId], queryFn: () => listWbsNodes(projectId) });
+  const actualCosts = useQuery({
+    queryKey: ["actual-costs", projectId, limit, offset],
+    queryFn: () => listActualCosts(projectId, limit, offset),
+    placeholderData: keepPreviousData,
+  });
+  const costCodes = useQuery({ queryKey: ["cost-codes", "options"], queryFn: () => listCostCodes(200, 0) });
+  const wbsNodes = useQuery({
+    queryKey: ["wbs-nodes", projectId, "options"],
+    queryFn: () => listWbsNodes(projectId, 200, 0),
+  });
   const activeWbs = (wbsNodes.data?.items ?? []).filter((node) => node.is_active);
 
   const createMutation = useMutation({
@@ -50,7 +60,9 @@ export function ActualCostsTab({ projectId }: { projectId: string }) {
         description: description || undefined,
       }),
     onSuccess: () => {
+      reset();
       queryClient.invalidateQueries({ queryKey: ["actual-costs", projectId] });
+      queryClient.invalidateQueries({ queryKey: ["cost-report", projectId] });
       setOpen(false);
       setWbsNodeId("");
       setCostCodeId("");
@@ -75,45 +87,48 @@ export function ActualCostsTab({ projectId }: { projectId: string }) {
   }
 
   const items = actualCosts.data?.items ?? [];
+  const total = actualCosts.data?.total ?? 0;
 
   return (
-    <div>
-      <div className="mb-4 flex items-center justify-end gap-2">
+    <div className="min-w-0">
+      <div className="mb-4 flex flex-wrap items-center justify-end gap-2">
         {hasPermission("actual_cost.record") && (
-          <BulkUploadControls
-            templateUrl={`/projects/${projectId}/actual-costs/template`}
-            templateFileName="actual_costs_template.csv"
-            uploadMutationFn={(file) => bulkUploadActualCosts(projectId, file)}
-            onSuccess={() => {
-              queryClient.invalidateQueries({ queryKey: ["actual-costs", projectId] });
-              queryClient.invalidateQueries({ queryKey: ["cost-report", projectId] });
-            }}
-            entityName="Actual Cost"
-          />
-        )}
-        {hasPermission("actual_cost.record") && (
-          <Button onClick={() => setOpen(true)} icon={Plus}>
-            New
-          </Button>
+          <>
+            <BulkUploadControls
+              templateUrl={`/projects/${projectId}/actual-costs/template`}
+              templateFileName="actual_costs_template.csv"
+              uploadMutationFn={(file) => bulkUploadActualCosts(projectId, file)}
+              onSuccess={() => {
+                reset();
+                queryClient.invalidateQueries({ queryKey: ["actual-costs", projectId] });
+                queryClient.invalidateQueries({ queryKey: ["cost-report", projectId] });
+              }}
+              entityName="Actual Cost"
+            />
+            <Button onClick={() => setOpen(true)} icon={Plus}>
+              New
+            </Button>
+          </>
         )}
       </div>
 
       {items.length === 0 ? (
         <EmptyState message="No actual costs recorded yet." />
       ) : (
-        <Table>
-          <thead>
-            <tr>
-              <Th>WBS</Th>
-              <Th>Cost code</Th>
-              <Th>Cost type</Th>
-              <Th>Qty</Th>
-              <Th>Unit</Th>
-              <Th>Amount</Th>
-              <Th>Incurred on</Th>
-              <Th>Description</Th>
-            </tr>
-          </thead>
+        <>
+          <Table>
+            <thead>
+              <tr>
+                <Th className="w-[14%]">WBS</Th>
+                <Th className="w-[16%]">Cost code</Th>
+                <Th className="w-[12%]">Type</Th>
+                <Th className="w-[10%]">Qty</Th>
+                <Th className="w-[8%]">Unit</Th>
+                <Th className="w-[14%]">Amount</Th>
+                <Th className="w-[14%]">Incurred on</Th>
+                <Th className="w-[12%]">Note</Th>
+              </tr>
+            </thead>
           <tbody>
             {items.map((entry) => (
               <Tr key={entry.id}>
@@ -129,6 +144,8 @@ export function ActualCostsTab({ projectId }: { projectId: string }) {
             ))}
           </tbody>
         </Table>
+          <Pagination total={total} limit={limit} offset={offset} onPageChange={setPage} />
+        </>
       )}
 
       <Modal open={open} title="Record actual cost" onClose={() => setOpen(false)}>

@@ -13,7 +13,7 @@ export interface Vendor extends Audited {
   is_active: boolean;
 }
 
-export async function listVendors(limit = 200, offset = 0, activeOnly = false): Promise<Page<Vendor>> {
+export async function listVendors(limit = 10, offset = 0, activeOnly = false): Promise<Page<Vendor>> {
   const { data } = await apiClient.get<Page<Vendor>>("/vendors", {
     params: { limit, offset, active_only: activeOnly },
   });

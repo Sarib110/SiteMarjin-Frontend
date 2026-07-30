@@ -1,5 +1,5 @@
 import { useState, type FormEvent } from "react";
-import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { keepPreviousData, useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { Plus, Trash2 } from "lucide-react";
 import {
   createCommitment,
@@ -14,11 +14,13 @@ import { listCostCodes } from "../../../api/costCodes";
 import { listVendors } from "../../../api/vendors";
 import { listWbsNodes } from "../../../api/wbsNodes";
 import { useAuth } from "../../../context/AuthContext";
+import { useServerPagination } from "../../../hooks/useServerPagination";
 import { Button } from "../../../components/ui/Button";
 import { Input } from "../../../components/ui/Input";
 import { Modal } from "../../../components/ui/Modal";
 import { Badge } from "../../../components/ui/Badge";
 import { EmptyState } from "../../../components/ui/EmptyState";
+import { Pagination } from "../../../components/ui/Pagination";
 import { Table, Th, Td, Tr } from "../../../components/ui/Table";
 import { CostTypeSelect } from "../../../components/CostTypeSelect";
 import { UnitSelect } from "../../../components/UnitSelect";
@@ -42,12 +44,13 @@ const emptyLine = (): CommitmentLineInput => ({
   description: "",
 });
 
-const selectClass = "w-full h-[40px] px-3.5 rounded-xl bg-surface border border-border text-heading font-medium text-sm outline-none focus:border-primary focus:ring-2 focus:ring-primary/20";
-  "rounded-lg border border-border bg-surface px-3 py-2 text-sm text-heading outline-none focus:border-primary";
+const selectClass =
+  "w-full h-[40px] px-3.5 rounded-xl bg-surface border border-border text-heading font-medium text-sm outline-none focus:border-primary focus:ring-2 focus:ring-primary/20";
 
 export function CommitmentsTab({ projectId }: { projectId: string }) {
   const { hasPermission } = useAuth();
   const queryClient = useQueryClient();
+  const { page, setPage, limit, offset, reset } = useServerPagination();
   const [createOpen, setCreateOpen] = useState(false);
   const [selectedId, setSelectedId] = useState<string | null>(null);
   const [number, setNumber] = useState("");
@@ -57,10 +60,17 @@ export function CommitmentsTab({ projectId }: { projectId: string }) {
   const [lines, setLines] = useState<CommitmentLineInput[]>([emptyLine()]);
   const [error, setError] = useState("");
 
-  const commitments = useQuery({ queryKey: ["commitments", projectId], queryFn: () => listCommitments(projectId) });
-  const costCodes = useQuery({ queryKey: ["cost-codes"], queryFn: () => listCostCodes() });
+  const commitments = useQuery({
+    queryKey: ["commitments", projectId, limit, offset],
+    queryFn: () => listCommitments(projectId, limit, offset),
+    placeholderData: keepPreviousData,
+  });
+  const costCodes = useQuery({ queryKey: ["cost-codes", "options"], queryFn: () => listCostCodes(200, 0) });
   const vendors = useQuery({ queryKey: ["vendors", "active"], queryFn: () => listVendors(200, 0, true) });
-  const wbsNodes = useQuery({ queryKey: ["wbs-nodes", projectId], queryFn: () => listWbsNodes(projectId) });
+  const wbsNodes = useQuery({
+    queryKey: ["wbs-nodes", projectId, "options"],
+    queryFn: () => listWbsNodes(projectId, 200, 0),
+  });
   const activeWbs = (wbsNodes.data?.items ?? []).filter((node) => node.is_active);
   const activeVendors = vendors.data?.items ?? [];
 
@@ -74,6 +84,7 @@ export function CommitmentsTab({ projectId }: { projectId: string }) {
         lines,
       }),
     onSuccess: () => {
+      reset();
       queryClient.invalidateQueries({ queryKey: ["commitments", projectId] });
       setCreateOpen(false);
       setNumber("");
@@ -89,41 +100,46 @@ export function CommitmentsTab({ projectId }: { projectId: string }) {
   }
 
   const items = commitments.data?.items ?? [];
+  const total = commitments.data?.total ?? 0;
 
   return (
-    <div>
-      <div className="mb-4 flex items-center justify-end gap-2">
+    <div className="min-w-0">
+      <div className="mb-4 flex flex-wrap items-center justify-end gap-2">
         {hasPermission("commitment.manage") && (
-          <BulkUploadControls
-            templateUrl={`/projects/${projectId}/commitments/template`}
-            templateFileName="commitments_template.csv"
-            uploadMutationFn={(file) => bulkUploadCommitments(projectId, file)}
-            onSuccess={() => queryClient.invalidateQueries({ queryKey: ["commitments", projectId] })}
-            entityName="Commitment"
-          />
-        )}
-        {hasPermission("commitment.manage") && (
-          <Button onClick={() => setCreateOpen(true)} icon={Plus}>
-            New
-          </Button>
+          <>
+            <BulkUploadControls
+              templateUrl={`/projects/${projectId}/commitments/template`}
+              templateFileName="commitments_template.csv"
+              uploadMutationFn={(file) => bulkUploadCommitments(projectId, file)}
+              onSuccess={() => {
+                reset();
+                queryClient.invalidateQueries({ queryKey: ["commitments", projectId] });
+              }}
+              entityName="Commitment"
+            />
+            <Button onClick={() => setCreateOpen(true)} icon={Plus}>
+              New
+            </Button>
+          </>
         )}
       </div>
 
       {items.length === 0 ? (
         <EmptyState message="No commitments yet." />
       ) : (
-        <Table>
-          <thead>
-            <tr>
-              <Th>Number</Th>
-              <Th>Vendor</Th>
-              <Th>Type</Th>
-              <Th>Gross</Th>
-              <Th>Retention</Th>
-              <Th>Net</Th>
-              <Th>Status</Th>
-            </tr>
-          </thead>
+        <>
+          <Table>
+            <thead>
+              <tr>
+                <Th className="w-[12%]">Number</Th>
+                <Th className="w-[22%]">Vendor</Th>
+                <Th className="w-[14%]">Type</Th>
+                <Th className="w-[12%]">Gross</Th>
+                <Th className="w-[16%]">Retention</Th>
+                <Th className="w-[12%]">Net</Th>
+                <Th className="w-[12%]">Status</Th>
+              </tr>
+            </thead>
           <tbody>
             {items.map((commitment) => (
               <Tr key={commitment.id} className="cursor-pointer" onClick={() => setSelectedId(commitment.id)}>
@@ -139,13 +155,15 @@ export function CommitmentsTab({ projectId }: { projectId: string }) {
                     : "—"}
                 </Td>
                 <Td>{formatCurrency(commitment.net_amount)}</Td>
-                <Td>
+                <Td truncate={false}>
                   <Badge tone={statusTone[commitment.status]}>{commitment.status}</Badge>
                 </Td>
               </Tr>
             ))}
           </tbody>
         </Table>
+          <Pagination total={total} limit={limit} offset={offset} onPageChange={setPage} />
+        </>
       )}
 
       <Modal open={createOpen} title="New commitment" onClose={() => setCreateOpen(false)}>

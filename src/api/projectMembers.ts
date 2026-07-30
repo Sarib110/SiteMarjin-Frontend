@@ -14,9 +14,11 @@ export interface ProjectMember extends Audited {
 export async function listProjectMembers(
   projectId: string,
   activeOnly = false,
+  limit = 10,
+  offset = 0,
 ): Promise<Page<ProjectMember>> {
   const { data } = await apiClient.get<Page<ProjectMember>>(`/projects/${projectId}/members`, {
-    params: { limit: 200, active_only: activeOnly },
+    params: { limit, offset, active_only: activeOnly },
   });
   return data;
 }

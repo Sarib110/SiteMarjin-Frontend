@@ -1,5 +1,5 @@
 import { useState, type FormEvent } from "react";
-import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { keepPreviousData, useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { Plus, History } from "lucide-react";
 import {
   createBudgetLine,
@@ -14,10 +14,12 @@ import { BulkUploadControls } from "../../../components/ui/BulkUploadControls";
 import { listCostCodes } from "../../../api/costCodes";
 import { listWbsNodes } from "../../../api/wbsNodes";
 import { useAuth } from "../../../context/AuthContext";
+import { useServerPagination } from "../../../hooks/useServerPagination";
 import { Button } from "../../../components/ui/Button";
 import { Input } from "../../../components/ui/Input";
 import { Modal } from "../../../components/ui/Modal";
 import { EmptyState } from "../../../components/ui/EmptyState";
+import { Pagination } from "../../../components/ui/Pagination";
 import { Table, Th, Td, Tr } from "../../../components/ui/Table";
 import { CostTypeSelect } from "../../../components/CostTypeSelect";
 import { UnitSelect } from "../../../components/UnitSelect";
@@ -26,6 +28,7 @@ import { formatCurrency, formatDate } from "../../../lib/utils";
 export function BudgetTab({ projectId }: { projectId: string }) {
   const { hasPermission } = useAuth();
   const queryClient = useQueryClient();
+  const { page, setPage, limit, offset, reset } = useServerPagination();
   const [createOpen, setCreateOpen] = useState(false);
   const [reviseId, setReviseId] = useState<string | null>(null);
   const [historyId, setHistoryId] = useState<string | null>(null);
@@ -42,9 +45,16 @@ export function BudgetTab({ projectId }: { projectId: string }) {
   const [progressNote, setProgressNote] = useState("");
   const [error, setError] = useState("");
 
-  const budgetLines = useQuery({ queryKey: ["budget-lines", projectId], queryFn: () => listBudgetLines(projectId) });
-  const costCodes = useQuery({ queryKey: ["cost-codes"], queryFn: () => listCostCodes() });
-  const wbsNodes = useQuery({ queryKey: ["wbs-nodes", projectId], queryFn: () => listWbsNodes(projectId) });
+  const budgetLines = useQuery({
+    queryKey: ["budget-lines", projectId, limit, offset],
+    queryFn: () => listBudgetLines(projectId, limit, offset),
+    placeholderData: keepPreviousData,
+  });
+  const costCodes = useQuery({ queryKey: ["cost-codes", "options"], queryFn: () => listCostCodes(200, 0) });
+  const wbsNodes = useQuery({
+    queryKey: ["wbs-nodes", projectId, "options"],
+    queryFn: () => listWbsNodes(projectId, 200, 0),
+  });
   const revisions = useQuery({
     queryKey: ["budget-revisions", historyId],
     queryFn: () => listBudgetRevisions(historyId as string),
@@ -66,6 +76,7 @@ export function BudgetTab({ projectId }: { projectId: string }) {
   const createMutation = useMutation({
     mutationFn: () => createBudgetLine(projectId, wbsNodeId, costCodeId, costType, quantity, unit, amount),
     onSuccess: () => {
+      reset();
       invalidate();
       setCreateOpen(false);
       setWbsNodeId("");
@@ -118,44 +129,49 @@ export function BudgetTab({ projectId }: { projectId: string }) {
   }
 
   const items = budgetLines.data?.items ?? [];
+  const total = budgetLines.data?.total ?? 0;
 
   return (
-    <div>
-      <div className="mb-4 flex items-center justify-end gap-2">
+    <div className="min-w-0">
+      <div className="mb-4 flex flex-wrap items-center justify-end gap-2">
         {hasPermission("budget.manage") && (
-          <BulkUploadControls
-            templateUrl={`/projects/${projectId}/budget-lines/template`}
-            templateFileName="budget_template.csv"
-            uploadMutationFn={(file) => bulkUploadBudgetLines(projectId, file)}
-            onSuccess={invalidate}
-            entityName="Budget"
-          />
-        )}
-        {hasPermission("budget.manage") && (
-          <Button onClick={() => setCreateOpen(true)} icon={Plus}>
-            New
-          </Button>
+          <>
+            <BulkUploadControls
+              templateUrl={`/projects/${projectId}/budget-lines/template`}
+              templateFileName="budget_template.csv"
+              uploadMutationFn={(file) => bulkUploadBudgetLines(projectId, file)}
+              onSuccess={() => {
+                reset();
+                invalidate();
+              }}
+              entityName="Budget"
+            />
+            <Button onClick={() => setCreateOpen(true)} icon={Plus}>
+              New
+            </Button>
+          </>
         )}
       </div>
 
       {items.length === 0 ? (
         <EmptyState message="No budget lines yet." />
       ) : (
-        <Table>
-          <thead>
-            <tr>
-              <Th>WBS</Th>
-              <Th>Cost code</Th>
-              <Th>Cost type</Th>
-              <Th>Qty</Th>
-              <Th>Complete</Th>
-              <Th>%</Th>
-              <Th>Unit</Th>
-              <Th>Original</Th>
-              <Th>Current</Th>
-              <Th />
-            </tr>
-          </thead>
+        <>
+          <Table>
+            <thead>
+              <tr>
+                <Th className="w-[12%]">WBS</Th>
+                <Th className="w-[14%]">Cost code</Th>
+                <Th className="w-[10%]">Type</Th>
+                <Th className="w-[8%]">Qty</Th>
+                <Th className="w-[8%]">Done</Th>
+                <Th className="w-[7%]">%</Th>
+                <Th className="w-[7%]">Unit</Th>
+                <Th className="w-[12%]">Original</Th>
+                <Th className="w-[12%]">Current</Th>
+                <Th className="w-[10%]"></Th>
+              </tr>
+            </thead>
           <tbody>
             {items.map((line) => (
               <Tr key={line.id}>
@@ -168,36 +184,46 @@ export function BudgetTab({ projectId }: { projectId: string }) {
                 <Td>{line.unit}</Td>
                 <Td>{formatCurrency(line.original_amount)}</Td>
                 <Td>{formatCurrency(line.current_amount)}</Td>
-                <Td className="flex justify-end gap-2">
-                  <button onClick={() => setHistoryId(line.id)} className="cursor-pointer text-muted hover:text-primary">
-                    <History className="h-4 w-4" />
-                  </button>
-                  <button
-                    onClick={() => {
-                      setProgressId(line.id);
-                      setError("");
-                    }}
-                    className="cursor-pointer text-xs font-medium text-primary hover:underline"
-                  >
-                    Progress
-                  </button>
-                  {hasPermission("budget.manage") && (
+                <Td truncate={false}>
+                  <div className="flex flex-wrap items-center justify-end gap-2">
                     <button
+                      type="button"
+                      onClick={() => setHistoryId(line.id)}
+                      className="cursor-pointer text-muted hover:text-primary"
+                    >
+                      <History className="h-4 w-4" />
+                    </button>
+                    <button
+                      type="button"
                       onClick={() => {
-                        setReviseId(line.id);
-                        setAmount(line.current_amount);
-                        setQuantity(line.quantity);
+                        setProgressId(line.id);
+                        setError("");
                       }}
                       className="cursor-pointer text-xs font-medium text-primary hover:underline"
                     >
-                      Revise
+                      Progress
                     </button>
-                  )}
+                    {hasPermission("budget.manage") && (
+                      <button
+                        type="button"
+                        onClick={() => {
+                          setReviseId(line.id);
+                          setAmount(line.current_amount);
+                          setQuantity(line.quantity);
+                        }}
+                        className="cursor-pointer text-xs font-medium text-primary hover:underline"
+                      >
+                        Revise
+                      </button>
+                    )}
+                  </div>
                 </Td>
               </Tr>
             ))}
           </tbody>
         </Table>
+          <Pagination total={total} limit={limit} offset={offset} onPageChange={setPage} />
+        </>
       )}
 
       <Modal open={createOpen} title="Add budget line" onClose={() => setCreateOpen(false)}>
