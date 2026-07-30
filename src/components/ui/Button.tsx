@@ -12,7 +12,7 @@ interface ButtonProps extends ButtonHTMLAttributes<HTMLButtonElement> {
 }
 
 const variantClasses: Record<Variant, string> = {
-  primary: "bg-primary text-heading hover:shadow-glow hover:-translate-y-0.5 border border-primary font-medium",
+  primary: "bg-primary text-on-primary hover:shadow-glow hover:-translate-y-0.5 border border-primary font-medium",
   secondary: "bg-surface text-heading hover:bg-border/30 border border-transparent font-medium",
   danger: "btn-slide-fill-danger",
   ghost: "text-body hover:text-heading hover:bg-page/40 font-medium",
@@ -80,7 +80,7 @@ export function Button({
           }}
         >
           <div className="gootext text-sm font-semibold flex items-center justify-center gap-2">
-            {loading && <Loader2 className="h-3.5 w-3.5 animate-spin text-heading shrink-0" />}
+            {loading && <Loader2 className="h-3.5 w-3.5 animate-spin text-on-primary shrink-0" />}
             <ActiveIcon className={cn("h-4 w-4", loading ? "hidden" : "inline-block")} strokeWidth={2.5} />
             <span>{children}</span>
           </div>
@@ -118,7 +118,7 @@ export function Button({
                   transitionDelay: showHover ? "0.12s" : "0s",
                 }}
               >
-                <ActiveIcon className={cn("h-3.5 w-3.5 text-heading", loading && "animate-spin")} strokeWidth={2.5} />
+                <ActiveIcon className={cn("h-3.5 w-3.5 text-on-primary", loading && "animate-spin")} strokeWidth={2.5} />
               </div>
             </div>
           </div>

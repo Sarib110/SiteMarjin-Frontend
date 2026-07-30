@@ -1,5 +1,5 @@
 import { useState, type FormEvent } from "react";
-import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { keepPreviousData, useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import {
   clearForecastOverride,
   getCostReport,
@@ -8,8 +8,10 @@ import {
   type ForecastMethod,
 } from "../../../api/reporting";
 import { useAuth } from "../../../context/AuthContext";
+import { useServerPagination } from "../../../hooks/useServerPagination";
 import { EmptyState } from "../../../components/ui/EmptyState";
 import { PageSpinner } from "../../../components/ui/Spinner";
+import { Pagination } from "../../../components/ui/Pagination";
 import { Table, Th, Td, Tr } from "../../../components/ui/Table";
 import { Modal } from "../../../components/ui/Modal";
 import { Input } from "../../../components/ui/Input";
@@ -37,12 +39,17 @@ function moneyTone(value: string | null, dangerWhenNegative = true) {
 export function CostReportTab({ projectId }: { projectId: string }) {
   const { hasPermission } = useAuth();
   const queryClient = useQueryClient();
+  const { setPage, limit, offset } = useServerPagination();
   const [overrideLine, setOverrideLine] = useState<CostReportLine | null>(null);
   const [etcAmount, setEtcAmount] = useState("");
   const [note, setNote] = useState("");
   const [error, setError] = useState("");
 
-  const query = useQuery({ queryKey: ["cost-report", projectId], queryFn: () => getCostReport(projectId) });
+  const query = useQuery({
+    queryKey: ["cost-report", projectId, limit, offset],
+    queryFn: () => getCostReport(projectId, limit, offset),
+    placeholderData: keepPreviousData,
+  });
 
   const invalidate = () => queryClient.invalidateQueries({ queryKey: ["cost-report", projectId] });
 
@@ -71,11 +78,13 @@ export function CostReportTab({ projectId }: { projectId: string }) {
   if (query.isLoading) return <PageSpinner />;
 
   const report = query.data;
-  if (!report || report.lines.length === 0) {
+  const lineItems = report?.lines?.items;
+  if (!report || !lineItems || report.lines.total === 0) {
     return <EmptyState message="No cost activity recorded for this project yet." />;
   }
 
-  const { summary, lines } = report;
+  const { summary, lines, chart_lines: chartLines } = report;
+  const tableBusy = query.isFetching && !query.isLoading;
 
   return (
     <div className="flex flex-col gap-5">
@@ -130,10 +139,10 @@ export function CostReportTab({ projectId }: { projectId: string }) {
         />
       </div>
 
-      <ForecastVisuals summary={summary} lines={lines} />
+      <ForecastVisuals summary={summary} lines={chartLines} />
 
-      <div className="overflow-x-auto">
-        <Table>
+      <div className={cn("min-w-0 transition-opacity", tableBusy && "opacity-60")}>
+        <Table className="min-w-[72rem]">
           <thead>
             <tr>
               <Th>WBS</Th>
@@ -154,7 +163,7 @@ export function CostReportTab({ projectId }: { projectId: string }) {
             </tr>
           </thead>
           <tbody>
-            {lines.map((line) => {
+            {lineItems.map((line) => {
               const atRisk = line.vac != null && Number(line.vac) < 0;
               return (
                 <Tr
@@ -205,6 +214,7 @@ export function CostReportTab({ projectId }: { projectId: string }) {
             })}
           </tbody>
         </Table>
+        <Pagination total={lines.total} limit={limit} offset={offset} onPageChange={setPage} />
       </div>
 
       <Modal

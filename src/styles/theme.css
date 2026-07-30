@@ -17,6 +17,7 @@
   --text-body: #6b6375;
   --text-muted: #9b95a3;
   --text-inverse: #ffffff;
+  --text-on-primary: #08060d;
 
   /* Borders */
   --border-default: #e5e4e7;
@@ -89,6 +90,7 @@
   --color-body: var(--text-body);
   --color-muted: var(--text-muted);
   --color-inverse: var(--text-inverse);
+  --color-on-primary: var(--text-on-primary);
 
   /* Borders */
   --color-border: var(--border-default);

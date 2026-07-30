@@ -1,4 +1,5 @@
 import { apiClient } from "./client";
+import type { Page } from "../types/api";
 
 export type ForecastMethod = "performance" | "budget_remaining" | "actual_only" | "manual";
 
@@ -41,11 +42,18 @@ export interface CostReportLine {
 
 export interface CostReport {
   summary: CostReportSummary;
-  lines: CostReportLine[];
+  lines: Page<CostReportLine>;
+  chart_lines: CostReportLine[];
 }
 
-export async function getCostReport(projectId: string): Promise<CostReport> {
-  const { data } = await apiClient.get<CostReport>(`/projects/${projectId}/cost-report`);
+export async function getCostReport(
+  projectId: string,
+  limit = 10,
+  offset = 0,
+): Promise<CostReport> {
+  const { data } = await apiClient.get<CostReport>(`/projects/${projectId}/cost-report`, {
+    params: { limit, offset },
+  });
   return data;
 }
 
