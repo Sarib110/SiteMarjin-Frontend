@@ -11,6 +11,7 @@ import { useAuth } from "../../../context/AuthContext";
 import { useServerPagination } from "../../../hooks/useServerPagination";
 import { EmptyState } from "../../../components/ui/EmptyState";
 import { ExportCsvButton } from "../../../components/ui/ExportCsvButton";
+import { SearchInput } from "../../../components/ui/SearchInput";
 import { PageSpinner } from "../../../components/ui/Spinner";
 import { Pagination } from "../../../components/ui/Pagination";
 import { Table, Th, Td, Tr } from "../../../components/ui/Table";
@@ -40,15 +41,15 @@ function moneyTone(value: string | null, dangerWhenNegative = true) {
 export function CostReportTab({ projectId }: { projectId: string }) {
   const { hasPermission } = useAuth();
   const queryClient = useQueryClient();
-  const { setPage, limit, offset } = useServerPagination();
+  const { setPage, limit, offset, searchInput, setSearchInput, q } = useServerPagination();
   const [overrideLine, setOverrideLine] = useState<CostReportLine | null>(null);
   const [etcAmount, setEtcAmount] = useState("");
   const [note, setNote] = useState("");
   const [error, setError] = useState("");
 
   const query = useQuery({
-    queryKey: ["cost-report", projectId, limit, offset],
-    queryFn: () => getCostReport(projectId, limit, offset),
+    queryKey: ["cost-report", projectId, limit, offset, q],
+    queryFn: () => getCostReport(projectId, limit, offset, q),
     placeholderData: keepPreviousData,
   });
 
@@ -79,66 +80,77 @@ export function CostReportTab({ projectId }: { projectId: string }) {
   if (query.isLoading) return <PageSpinner />;
 
   const report = query.data;
-  const lineItems = report?.lines?.items;
-  if (!report || !lineItems || report.lines.total === 0) {
+  if (!report) {
     return <EmptyState message="No cost activity recorded for this project yet." />;
   }
 
   const { summary, lines, chart_lines: chartLines = [] } = report;
+  const lineItems = lines?.items ?? [];
+  if (chartLines.length === 0 && lines.total === 0 && !q) {
+    return <EmptyState message="No cost activity recorded for this project yet." />;
+  }
+
   const tableBusy = query.isFetching && !query.isLoading;
 
   return (
     <div className="flex flex-col gap-5">
-      <div className="flex flex-wrap items-start justify-between gap-3">
-        <div>
-          <h2 className="text-sm font-semibold text-heading">Project forecast</h2>
-          <p className="mt-1 text-sm text-muted">
-            Will this project finish on budget? EAC is expected final cost; VAC is budget minus EAC.
-          </p>
+      <div className="flex flex-col gap-3">
+        <div className="flex flex-wrap items-start justify-between gap-3">
+          <div>
+            <h2 className="text-sm font-semibold text-heading">Project forecast</h2>
+            <p className="mt-1 text-sm text-muted">
+              Will this project finish on budget? EAC is expected final cost; VAC is budget minus EAC.
+            </p>
+          </div>
         </div>
-        <ExportCsvButton
-          fileName="cost_report.csv"
-          getData={() => ({
-            headers: [
-              "wbs_code",
-              "wbs_name",
-              "cost_code",
-              "cost_code_name",
-              "cost_type",
-              "budget_quantity",
-              "quantity_complete",
-              "percent_complete",
-              "remaining_quantity",
-              "unit",
-              "current_budget",
-              "committed",
-              "actual",
-              "etc",
-              "eac",
-              "vac",
-              "forecast_method",
-            ],
-            rows: chartLines.map((line) => [
-              line.wbs_code,
-              line.wbs_name,
-              line.cost_code_code,
-              line.cost_code_name,
-              line.cost_type,
-              line.budget_quantity,
-              line.quantity_complete,
-              line.percent_complete,
-              line.remaining_quantity,
-              line.unit,
-              line.current_budget,
-              line.committed,
-              line.actual,
-              line.etc,
-              line.eac,
-              line.vac,
-              line.forecast_method,
-            ]),
-          })}
-        />
+        <div className="flex flex-wrap items-center gap-2">
+          <SearchInput value={searchInput} onChange={setSearchInput} placeholder="Search lines…" />
+          <div className="ml-auto flex flex-wrap items-center gap-2">
+            <ExportCsvButton
+              fileName="cost_report.csv"
+              getData={() => ({
+                headers: [
+                  "wbs_code",
+                  "wbs_name",
+                  "cost_code",
+                  "cost_code_name",
+                  "cost_type",
+                  "budget_quantity",
+                  "quantity_complete",
+                  "percent_complete",
+                  "remaining_quantity",
+                  "unit",
+                  "current_budget",
+                  "committed",
+                  "actual",
+                  "etc",
+                  "eac",
+                  "vac",
+                  "forecast_method",
+                ],
+                rows: chartLines.map((line) => [
+                  line.wbs_code,
+                  line.wbs_name,
+                  line.cost_code_code,
+                  line.cost_code_name,
+                  line.cost_type,
+                  line.budget_quantity,
+                  line.quantity_complete,
+                  line.percent_complete,
+                  line.remaining_quantity,
+                  line.unit,
+                  line.current_budget,
+                  line.committed,
+                  line.actual,
+                  line.etc,
+                  line.eac,
+                  line.vac,
+                  line.forecast_method,
+                ]),
+              })}
+            />
+          </div>
+        </div>
       </div>
 
       <div className="grid grid-cols-2 gap-3 md:grid-cols-4">
@@ -209,7 +221,14 @@ export function CostReportTab({ projectId }: { projectId: string }) {
             </tr>
           </thead>
           <tbody>
-            {lineItems.map((line) => {
+            {lineItems.length === 0 ? (
+              <tr>
+                <td colSpan={15} className="px-4 py-8 text-center text-sm text-muted">
+                  {q ? "No cost report lines match your search." : "No detail lines to show."}
+                </td>
+              </tr>
+            ) : (
+              lineItems.map((line) => {
               const atRisk = line.vac != null && Number(line.vac) < 0;
               return (
                 <Tr
@@ -257,7 +276,8 @@ export function CostReportTab({ projectId }: { projectId: string }) {
                   </Td>
                 </Tr>
               );
-            })}
+            })
+            )}
           </tbody>
         </Table>
         <Pagination total={lines.total} limit={limit} offset={offset} onPageChange={setPage} />

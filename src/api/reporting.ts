@@ -50,9 +50,10 @@ export async function getCostReport(
   projectId: string,
   limit = 10,
   offset = 0,
+  q = "",
 ): Promise<CostReport> {
   const { data } = await apiClient.get<CostReport>(`/projects/${projectId}/cost-report`, {
-    params: { limit, offset },
+    params: { limit, offset, ...(q ? { q } : {}) },
   });
   return data;
 }

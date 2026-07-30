@@ -141,7 +141,7 @@ export function SettingsPage() {
   if (!canManageUsers && !canManageRoles) {
     return (
       <div>
-        <PageHeader title="Settings" description="Workspace access is managed by administrators." />
+        <PageHeader title="Settings" />
         <EmptyState message="You do not have permission to manage users or roles." />
       </div>
     );
@@ -160,7 +160,6 @@ export function SettingsPage() {
     <div>
       <PageHeader
         title="Settings"
-        description="Who can sign in to this workspace, and what each role is allowed to do."
         actions={
           tab === "users" && canManageUsers ? (
             <Button onClick={() => setUserModalOpen(true)} icon={Plus}>

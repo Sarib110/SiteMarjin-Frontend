@@ -16,9 +16,10 @@ export async function listProjectMembers(
   activeOnly = false,
   limit = 10,
   offset = 0,
+  q = "",
 ): Promise<Page<ProjectMember>> {
   const { data } = await apiClient.get<Page<ProjectMember>>(`/projects/${projectId}/members`, {
-    params: { limit, offset, active_only: activeOnly },
+    params: { limit, offset, active_only: activeOnly, ...(q ? { q } : {}) },
   });
   return data;
 }

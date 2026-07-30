@@ -3,6 +3,7 @@ import { keepPreviousData, useMutation, useQuery, useQueryClient } from "@tansta
 import { Plus } from "lucide-react";
 import { BulkUploadControls } from "../components/ui/BulkUploadControls";
 import { ExportCsvButton } from "../components/ui/ExportCsvButton";
+import { SearchInput } from "../components/ui/SearchInput";
 import { createCostCode, listCostCodes, updateCostCode, bulkUploadCostCodes } from "../api/costCodes";
 import { useAuth } from "../context/AuthContext";
 import { useServerPagination } from "../hooks/useServerPagination";
@@ -20,7 +21,7 @@ import { Table, Th, Td, Tr } from "../components/ui/Table";
 export function CostCodesPage() {
   const { hasPermission } = useAuth();
   const queryClient = useQueryClient();
-  const { page, setPage, limit, offset, reset } = useServerPagination();
+  const { page, setPage, limit, offset, reset, searchInput, setSearchInput, q } = useServerPagination();
   const [open, setOpen] = useState(false);
   const [code, setCode] = useState("");
   const [name, setName] = useState("");
@@ -28,8 +29,8 @@ export function CostCodesPage() {
   const [error, setError] = useState("");
 
   const query = useQuery({
-    queryKey: ["cost-codes", limit, offset],
-    queryFn: () => listCostCodes(limit, offset),
+    queryKey: ["cost-codes", limit, offset, q],
+    queryFn: () => listCostCodes(limit, offset, q),
     placeholderData: keepPreviousData,
   });
 
@@ -67,14 +68,16 @@ export function CostCodesPage() {
     <div className="min-w-0">
       <PageHeader
         title="Cost Codes"
-        description="The catalog used to categorize budgets, commitments, change orders and actual costs."
+        search={<SearchInput value={searchInput} onChange={setSearchInput} placeholder="Search cost codes…" />}
         actions={
           <>
             <ExportCsvButton
               fileName="cost_codes.csv"
               disabled={total === 0}
               getData={async () => {
-                const items = await fetchAllPages((pageLimit, pageOffset) => listCostCodes(pageLimit, pageOffset));
+                const items = await fetchAllPages((pageLimit, pageOffset) =>
+                  listCostCodes(pageLimit, pageOffset, q),
+                );
                 return {
                   headers: ["code", "name", "description", "is_active"],
                   rows: items.map((item) => [item.code, item.name, item.description, item.is_active]),
@@ -103,7 +106,7 @@ export function CostCodesPage() {
       />
 
       {items.length === 0 ? (
-        <EmptyState message="No cost codes yet." />
+        <EmptyState message={q ? "No cost codes match your search." : "No cost codes yet."} />
       ) : (
         <>
           <Table>

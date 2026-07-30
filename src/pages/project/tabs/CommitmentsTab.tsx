@@ -11,6 +11,7 @@ import {
 } from "../../../api/commitments";
 import { BulkUploadControls } from "../../../components/ui/BulkUploadControls";
 import { ExportCsvButton } from "../../../components/ui/ExportCsvButton";
+import { SearchInput } from "../../../components/ui/SearchInput";
 import { listCostCodes } from "../../../api/costCodes";
 import { listVendors } from "../../../api/vendors";
 import { listWbsNodes } from "../../../api/wbsNodes";
@@ -52,7 +53,7 @@ const selectClass =
 export function CommitmentsTab({ projectId }: { projectId: string }) {
   const { hasPermission } = useAuth();
   const queryClient = useQueryClient();
-  const { page, setPage, limit, offset, reset } = useServerPagination();
+  const { page, setPage, limit, offset, reset, searchInput, setSearchInput, q } = useServerPagination();
   const [createOpen, setCreateOpen] = useState(false);
   const [selectedId, setSelectedId] = useState<string | null>(null);
   const [number, setNumber] = useState("");
@@ -63,8 +64,8 @@ export function CommitmentsTab({ projectId }: { projectId: string }) {
   const [error, setError] = useState("");
 
   const commitments = useQuery({
-    queryKey: ["commitments", projectId, limit, offset],
-    queryFn: () => listCommitments(projectId, limit, offset),
+    queryKey: ["commitments", projectId, limit, offset, q],
+    queryFn: () => listCommitments(projectId, limit, offset, q),
     placeholderData: keepPreviousData,
   });
   const costCodes = useQuery({ queryKey: ["cost-codes", "options"], queryFn: () => listCostCodes(200, 0) });
@@ -106,13 +107,15 @@ export function CommitmentsTab({ projectId }: { projectId: string }) {
 
   return (
     <div className="min-w-0">
-      <div className="mb-4 flex flex-wrap items-center justify-end gap-2">
+      <div className="mb-4 flex flex-wrap items-center gap-2">
+        <SearchInput value={searchInput} onChange={setSearchInput} placeholder="Search commitments…" />
+        <div className="ml-auto flex flex-wrap items-center gap-2">
         <ExportCsvButton
           fileName="commitments.csv"
           disabled={total === 0}
           getData={async () => {
             const commitments = await fetchAllPages((pageLimit, pageOffset) =>
-              listCommitments(projectId, pageLimit, pageOffset),
+              listCommitments(projectId, pageLimit, pageOffset, q),
             );
             return {
               headers: [
@@ -159,10 +162,11 @@ export function CommitmentsTab({ projectId }: { projectId: string }) {
             </Button>
           </>
         )}
+        </div>
       </div>
 
       {items.length === 0 ? (
-        <EmptyState message="No commitments yet." />
+        <EmptyState message={q ? "No commitments match your search." : "No commitments yet."} />
       ) : (
         <>
           <Table>

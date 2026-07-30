@@ -4,6 +4,7 @@ import { useNavigate } from "react-router-dom";
 import { Plus } from "lucide-react";
 import { BulkUploadControls } from "../components/ui/BulkUploadControls";
 import { ExportCsvButton } from "../components/ui/ExportCsvButton";
+import { SearchInput } from "../components/ui/SearchInput";
 import { createProject, listProjects, bulkUploadProjects } from "../api/projects";
 import { useAuth } from "../context/AuthContext";
 import { useServerPagination } from "../hooks/useServerPagination";
@@ -25,15 +26,15 @@ export function ProjectsPage() {
   const { hasPermission } = useAuth();
   const navigate = useNavigate();
   const queryClient = useQueryClient();
-  const { page, setPage, limit, offset, reset } = useServerPagination();
+  const { page, setPage, limit, offset, reset, searchInput, setSearchInput, q } = useServerPagination();
   const [open, setOpen] = useState(false);
   const [code, setCode] = useState("");
   const [name, setName] = useState("");
   const [error, setError] = useState("");
 
   const query = useQuery({
-    queryKey: ["projects", limit, offset],
-    queryFn: () => listProjects(limit, offset),
+    queryKey: ["projects", limit, offset, q],
+    queryFn: () => listProjects(limit, offset, q),
     placeholderData: keepPreviousData,
   });
 
@@ -62,14 +63,16 @@ export function ProjectsPage() {
     <div className="min-w-0">
       <PageHeader
         title="Projects"
-        description="Every project under cost control."
+        search={<SearchInput value={searchInput} onChange={setSearchInput} placeholder="Search projects…" />}
         actions={
           <>
             <ExportCsvButton
               fileName="projects.csv"
               disabled={total === 0}
               getData={async () => {
-                const items = await fetchAllPages((pageLimit, pageOffset) => listProjects(pageLimit, pageOffset));
+                const items = await fetchAllPages((pageLimit, pageOffset) =>
+                  listProjects(pageLimit, pageOffset, q),
+                );
                 return {
                   headers: ["code", "name", "status", "description", "start_date", "end_date", "created_at"],
                   rows: items.map((project) => [
@@ -106,7 +109,7 @@ export function ProjectsPage() {
       />
 
       {items.length === 0 ? (
-        <EmptyState message="No projects yet." />
+        <EmptyState message={q ? "No projects match your search." : "No projects yet."} />
       ) : (
         <>
           <Table>

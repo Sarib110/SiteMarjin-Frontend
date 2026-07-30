@@ -2,18 +2,22 @@ import type { ReactNode } from "react";
 
 interface PageHeaderProps {
   title: string;
-  description?: string;
+  search?: ReactNode;
   actions?: ReactNode;
 }
 
-export function PageHeader({ title, description, actions }: PageHeaderProps) {
+export function PageHeader({ title, search, actions }: PageHeaderProps) {
   return (
-    <div className="mb-6 flex flex-col gap-4 sm:flex-row sm:items-start sm:justify-between">
-      <div className="min-w-0 flex-1">
-        <h1 className="truncate text-xl font-semibold text-heading">{title}</h1>
-        {description && <p className="mt-1 text-sm text-body">{description}</p>}
-      </div>
-      {actions && <div className="flex shrink-0 flex-wrap items-center justify-end gap-2">{actions}</div>}
+    <div className="mb-6">
+      <h1 className="truncate text-xl font-semibold text-heading">{title}</h1>
+      {(search || actions) && (
+        <div className="mt-3 flex flex-wrap items-center gap-2">
+          {search}
+          {actions && (
+            <div className="ml-auto flex shrink-0 flex-wrap items-center justify-end gap-2">{actions}</div>
+          )}
+        </div>
+      )}
     </div>
   );
 }

@@ -31,9 +31,9 @@ export interface QuantityProgressEntry extends Audited {
   note: string | null;
 }
 
-export async function listBudgetLines(projectId: string, limit = 10, offset = 0): Promise<Page<BudgetLine>> {
+export async function listBudgetLines(projectId: string, limit = 10, offset = 0, q = ""): Promise<Page<BudgetLine>> {
   const { data } = await apiClient.get<Page<BudgetLine>>(`/projects/${projectId}/budget-lines`, {
-    params: { limit, offset },
+    params: { limit, offset, ...(q ? { q } : {}) },
   });
   return data;
 }

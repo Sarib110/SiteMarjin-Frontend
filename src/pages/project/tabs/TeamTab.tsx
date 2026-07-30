@@ -5,6 +5,7 @@ import { listEmployees } from "../../../api/employees";
 import { assignProjectMember, listProjectMembers, updateProjectMember, bulkUploadProjectMembers } from "../../../api/projectMembers";
 import { BulkUploadControls } from "../../../components/ui/BulkUploadControls";
 import { ExportCsvButton } from "../../../components/ui/ExportCsvButton";
+import { SearchInput } from "../../../components/ui/SearchInput";
 import { useAuth } from "../../../context/AuthContext";
 import { useServerPagination } from "../../../hooks/useServerPagination";
 import { fetchAllPages } from "../../../lib/csvExport";
@@ -22,15 +23,15 @@ const selectClass =
 export function TeamTab({ projectId }: { projectId: string }) {
   const { hasPermission } = useAuth();
   const queryClient = useQueryClient();
-  const { page, setPage, limit, offset, reset } = useServerPagination();
+  const { page, setPage, limit, offset, reset, searchInput, setSearchInput, q } = useServerPagination();
   const [open, setOpen] = useState(false);
   const [employeeId, setEmployeeId] = useState("");
   const [role, setRole] = useState("");
   const [error, setError] = useState("");
 
   const members = useQuery({
-    queryKey: ["project-members", projectId, limit, offset],
-    queryFn: () => listProjectMembers(projectId, false, limit, offset),
+    queryKey: ["project-members", projectId, limit, offset, q],
+    queryFn: () => listProjectMembers(projectId, false, limit, offset, q),
     placeholderData: keepPreviousData,
   });
   const employees = useQuery({
@@ -63,13 +64,15 @@ export function TeamTab({ projectId }: { projectId: string }) {
 
   return (
     <div className="min-w-0">
-      <div className="mb-4 flex flex-wrap items-center justify-end gap-2">
+      <div className="mb-4 flex flex-wrap items-center gap-2">
+        <SearchInput value={searchInput} onChange={setSearchInput} placeholder="Search team…" />
+        <div className="ml-auto flex flex-wrap items-center gap-2">
         <ExportCsvButton
           fileName="project_team.csv"
           disabled={total === 0}
           getData={async () => {
             const members = await fetchAllPages((pageLimit, pageOffset) =>
-              listProjectMembers(projectId, false, pageLimit, pageOffset),
+              listProjectMembers(projectId, false, pageLimit, pageOffset, q),
             );
             return {
               headers: ["employee_code", "employee_name", "trade", "role_on_project", "is_active"],
@@ -100,10 +103,11 @@ export function TeamTab({ projectId }: { projectId: string }) {
             </Button>
           </>
         )}
+        </div>
       </div>
 
       {items.length === 0 ? (
-        <EmptyState message="No team members yet." />
+        <EmptyState message={q ? "No team members match your search." : "No team members yet."} />
       ) : (
         <>
           <Table>

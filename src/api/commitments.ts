@@ -50,9 +50,9 @@ export interface CreateCommitmentInput {
   lines: CommitmentLineInput[];
 }
 
-export async function listCommitments(projectId: string, limit = 10, offset = 0): Promise<Page<Commitment>> {
+export async function listCommitments(projectId: string, limit = 10, offset = 0, q = ""): Promise<Page<Commitment>> {
   const { data } = await apiClient.get<Page<Commitment>>(`/projects/${projectId}/commitments`, {
-    params: { limit, offset },
+    params: { limit, offset, ...(q ? { q } : {}) },
   });
   return data;
 }

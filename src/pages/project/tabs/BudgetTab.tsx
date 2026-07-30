@@ -12,6 +12,7 @@ import {
 } from "../../../api/budgetLines";
 import { BulkUploadControls } from "../../../components/ui/BulkUploadControls";
 import { ExportCsvButton } from "../../../components/ui/ExportCsvButton";
+import { SearchInput } from "../../../components/ui/SearchInput";
 import { listCostCodes } from "../../../api/costCodes";
 import { listWbsNodes } from "../../../api/wbsNodes";
 import { useAuth } from "../../../context/AuthContext";
@@ -30,7 +31,7 @@ import { formatCurrency, formatDate } from "../../../lib/utils";
 export function BudgetTab({ projectId }: { projectId: string }) {
   const { hasPermission } = useAuth();
   const queryClient = useQueryClient();
-  const { page, setPage, limit, offset, reset } = useServerPagination();
+  const { page, setPage, limit, offset, reset, searchInput, setSearchInput, q } = useServerPagination();
   const [createOpen, setCreateOpen] = useState(false);
   const [reviseId, setReviseId] = useState<string | null>(null);
   const [historyId, setHistoryId] = useState<string | null>(null);
@@ -48,8 +49,8 @@ export function BudgetTab({ projectId }: { projectId: string }) {
   const [error, setError] = useState("");
 
   const budgetLines = useQuery({
-    queryKey: ["budget-lines", projectId, limit, offset],
-    queryFn: () => listBudgetLines(projectId, limit, offset),
+    queryKey: ["budget-lines", projectId, limit, offset, q],
+    queryFn: () => listBudgetLines(projectId, limit, offset, q),
     placeholderData: keepPreviousData,
   });
   const costCodes = useQuery({ queryKey: ["cost-codes", "options"], queryFn: () => listCostCodes(200, 0) });
@@ -135,13 +136,15 @@ export function BudgetTab({ projectId }: { projectId: string }) {
 
   return (
     <div className="min-w-0">
-      <div className="mb-4 flex flex-wrap items-center justify-end gap-2">
+      <div className="mb-4 flex flex-wrap items-center gap-2">
+        <SearchInput value={searchInput} onChange={setSearchInput} placeholder="Search budget…" />
+        <div className="ml-auto flex flex-wrap items-center gap-2">
         <ExportCsvButton
           fileName="budget_lines.csv"
           disabled={total === 0}
           getData={async () => {
             const [lines, wbsPage, costCodePage] = await Promise.all([
-              fetchAllPages((pageLimit, pageOffset) => listBudgetLines(projectId, pageLimit, pageOffset)),
+              fetchAllPages((pageLimit, pageOffset) => listBudgetLines(projectId, pageLimit, pageOffset, q)),
               listWbsNodes(projectId, 200, 0),
               listCostCodes(200, 0),
             ]);
@@ -190,10 +193,11 @@ export function BudgetTab({ projectId }: { projectId: string }) {
             </Button>
           </>
         )}
+        </div>
       </div>
 
       {items.length === 0 ? (
-        <EmptyState message="No budget lines yet." />
+        <EmptyState message={q ? "No budget lines match your search." : "No budget lines yet."} />
       ) : (
         <>
           <Table>

@@ -42,9 +42,9 @@ export type EmployeeWriteInput = {
   is_active?: boolean;
 };
 
-export async function listEmployees(limit = 10, offset = 0, activeOnly = false): Promise<Page<Employee>> {
+export async function listEmployees(limit = 10, offset = 0, activeOnly = false, q = ""): Promise<Page<Employee>> {
   const { data } = await apiClient.get<Page<Employee>>("/employees", {
-    params: { limit, offset, active_only: activeOnly },
+    params: { limit, offset, active_only: activeOnly, ...(q ? { q } : {}) },
   });
   return data;
 }

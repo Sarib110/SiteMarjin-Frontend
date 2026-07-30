@@ -4,6 +4,7 @@ import { Plus } from "lucide-react";
 import { createWbsNode, listWbsNodes, updateWbsNode, bulkUploadWbsNodes } from "../../../api/wbsNodes";
 import { BulkUploadControls } from "../../../components/ui/BulkUploadControls";
 import { ExportCsvButton } from "../../../components/ui/ExportCsvButton";
+import { SearchInput } from "../../../components/ui/SearchInput";
 import { useAuth } from "../../../context/AuthContext";
 import { useServerPagination } from "../../../hooks/useServerPagination";
 import { fetchAllPages } from "../../../lib/csvExport";
@@ -19,7 +20,7 @@ import { Table, Th, Td, Tr } from "../../../components/ui/Table";
 export function WbsTab({ projectId }: { projectId: string }) {
   const { hasPermission } = useAuth();
   const queryClient = useQueryClient();
-  const { page, setPage, limit, offset, reset } = useServerPagination();
+  const { page, setPage, limit, offset, reset, searchInput, setSearchInput, q } = useServerPagination();
   const [open, setOpen] = useState(false);
   const [code, setCode] = useState("");
   const [name, setName] = useState("");
@@ -28,8 +29,8 @@ export function WbsTab({ projectId }: { projectId: string }) {
   const [error, setError] = useState("");
 
   const query = useQuery({
-    queryKey: ["wbs-nodes", projectId, limit, offset],
-    queryFn: () => listWbsNodes(projectId, limit, offset),
+    queryKey: ["wbs-nodes", projectId, limit, offset, q],
+    queryFn: () => listWbsNodes(projectId, limit, offset, q),
     placeholderData: keepPreviousData,
   });
   const parentOptions = useQuery({
@@ -79,13 +80,15 @@ export function WbsTab({ projectId }: { projectId: string }) {
 
   return (
     <div className="min-w-0">
-      <div className="mb-4 flex flex-wrap items-center justify-end gap-2">
+      <div className="mb-4 flex flex-wrap items-center gap-2">
+        <SearchInput value={searchInput} onChange={setSearchInput} placeholder="Search WBS…" />
+        <div className="ml-auto flex flex-wrap items-center gap-2">
         <ExportCsvButton
           fileName="wbs_nodes.csv"
           disabled={total === 0}
           getData={async () => {
             const nodes = await fetchAllPages((pageLimit, pageOffset) =>
-              listWbsNodes(projectId, pageLimit, pageOffset),
+              listWbsNodes(projectId, pageLimit, pageOffset, q),
             );
             const byId = new Map(nodes.map((node) => [node.id, node]));
             return {
@@ -118,10 +121,17 @@ export function WbsTab({ projectId }: { projectId: string }) {
             </Button>
           </>
         )}
+        </div>
       </div>
 
       {items.length === 0 ? (
-        <EmptyState message="No WBS nodes yet. Break this project into scope areas (e.g. 1.0 Civil → 1.1 Foundations)." />
+        <EmptyState
+          message={
+            q
+              ? "No WBS nodes match your search."
+              : "No WBS nodes yet. Break this project into scope areas (e.g. 1.0 Civil → 1.1 Foundations)."
+          }
+        />
       ) : (
         <>
           <Table>

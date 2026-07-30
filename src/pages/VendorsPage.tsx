@@ -3,6 +3,7 @@ import { keepPreviousData, useMutation, useQuery, useQueryClient } from "@tansta
 import { Plus } from "lucide-react";
 import { BulkUploadControls } from "../components/ui/BulkUploadControls";
 import { ExportCsvButton } from "../components/ui/ExportCsvButton";
+import { SearchInput } from "../components/ui/SearchInput";
 import { createVendor, listVendors, updateVendor, bulkUploadVendors } from "../api/vendors";
 import { useAuth } from "../context/AuthContext";
 import { useServerPagination } from "../hooks/useServerPagination";
@@ -20,7 +21,7 @@ import { Table, Th, Td, Tr } from "../components/ui/Table";
 export function VendorsPage() {
   const { hasPermission } = useAuth();
   const queryClient = useQueryClient();
-  const { page, setPage, limit, offset, reset } = useServerPagination();
+  const { page, setPage, limit, offset, reset, searchInput, setSearchInput, q } = useServerPagination();
   const [open, setOpen] = useState(false);
   const [code, setCode] = useState("");
   const [name, setName] = useState("");
@@ -30,8 +31,8 @@ export function VendorsPage() {
   const [error, setError] = useState("");
 
   const query = useQuery({
-    queryKey: ["vendors", limit, offset],
-    queryFn: () => listVendors(limit, offset),
+    queryKey: ["vendors", limit, offset, q],
+    queryFn: () => listVendors(limit, offset, false, q),
     placeholderData: keepPreviousData,
   });
 
@@ -78,14 +79,16 @@ export function VendorsPage() {
     <div className="min-w-0">
       <PageHeader
         title="Vendors"
-        description="Suppliers and subcontractors used on purchase orders and subcontracts."
+        search={<SearchInput value={searchInput} onChange={setSearchInput} placeholder="Search vendors…" />}
         actions={
           <>
             <ExportCsvButton
               fileName="vendors.csv"
               disabled={total === 0}
               getData={async () => {
-                const items = await fetchAllPages((pageLimit, pageOffset) => listVendors(pageLimit, pageOffset));
+                const items = await fetchAllPages((pageLimit, pageOffset) =>
+                  listVendors(pageLimit, pageOffset, false, q),
+                );
                 return {
                   headers: ["code", "name", "contact_name", "email", "phone", "tax_id", "address", "notes", "is_active"],
                   rows: items.map((item) => [
@@ -124,7 +127,7 @@ export function VendorsPage() {
       />
 
       {items.length === 0 ? (
-        <EmptyState message="No vendors yet." />
+        <EmptyState message={q ? "No vendors match your search." : "No vendors yet."} />
       ) : (
         <>
           <Table>

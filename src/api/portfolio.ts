@@ -38,9 +38,10 @@ export async function getPortfolioCostReport(
   includeClosed = false,
   limit = 10,
   offset = 0,
+  q = "",
 ): Promise<PortfolioCostReport> {
   const { data } = await apiClient.get<PortfolioCostReport>("/portfolio/cost-report", {
-    params: { include_closed: includeClosed, limit, offset },
+    params: { include_closed: includeClosed, limit, offset, ...(q ? { q } : {}) },
   });
   return data;
 }

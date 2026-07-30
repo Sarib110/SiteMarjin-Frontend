@@ -3,6 +3,7 @@ import { keepPreviousData, useMutation, useQuery, useQueryClient } from "@tansta
 import { Plus } from "lucide-react";
 import { BulkUploadControls } from "../components/ui/BulkUploadControls";
 import { ExportCsvButton } from "../components/ui/ExportCsvButton";
+import { SearchInput } from "../components/ui/SearchInput";
 import { createEmployee, listEmployees, updateEmployee, bulkUploadEmployees, type Employee } from "../api/employees";
 import { listEmploymentTypes, type EmploymentTypeValue } from "../api/employmentTypes";
 import { useAuth } from "../context/AuthContext";
@@ -118,15 +119,15 @@ function updatePayload(form: FormState) {
 export function EmployeesPage() {
   const { hasPermission } = useAuth();
   const queryClient = useQueryClient();
-  const { page, setPage, limit, offset, reset } = useServerPagination();
+  const { page, setPage, limit, offset, reset, searchInput, setSearchInput, q } = useServerPagination();
   const [open, setOpen] = useState(false);
   const [editing, setEditing] = useState<Employee | null>(null);
   const [form, setForm] = useState<FormState>(emptyForm);
   const [error, setError] = useState("");
 
   const query = useQuery({
-    queryKey: ["employees", limit, offset],
-    queryFn: () => listEmployees(limit, offset),
+    queryKey: ["employees", limit, offset, q],
+    queryFn: () => listEmployees(limit, offset, false, q),
     placeholderData: keepPreviousData,
   });
   const employmentTypes = useQuery({ queryKey: ["employment-types"], queryFn: listEmploymentTypes });
@@ -210,14 +211,16 @@ export function EmployeesPage() {
     <div className="min-w-0">
       <PageHeader
         title="Employees"
-        description="People who can be assigned to project teams for labor tracking."
+        search={<SearchInput value={searchInput} onChange={setSearchInput} placeholder="Search employees…" />}
         actions={
           <>
             <ExportCsvButton
               fileName="employees.csv"
               disabled={total === 0}
               getData={async () => {
-                const items = await fetchAllPages((pageLimit, pageOffset) => listEmployees(pageLimit, pageOffset));
+                const items = await fetchAllPages((pageLimit, pageOffset) =>
+                  listEmployees(pageLimit, pageOffset, false, q),
+                );
                 return {
                   headers: [
                     "code",
@@ -270,7 +273,7 @@ export function EmployeesPage() {
       />
 
       {items.length === 0 ? (
-        <EmptyState message="No employees yet." />
+        <EmptyState message={q ? "No employees match your search." : "No employees yet."} />
       ) : (
         <>
           <Table>
