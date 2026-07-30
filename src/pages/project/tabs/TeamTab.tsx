@@ -4,8 +4,10 @@ import { Plus } from "lucide-react";
 import { listEmployees } from "../../../api/employees";
 import { assignProjectMember, listProjectMembers, updateProjectMember, bulkUploadProjectMembers } from "../../../api/projectMembers";
 import { BulkUploadControls } from "../../../components/ui/BulkUploadControls";
+import { ExportCsvButton } from "../../../components/ui/ExportCsvButton";
 import { useAuth } from "../../../context/AuthContext";
 import { useServerPagination } from "../../../hooks/useServerPagination";
+import { fetchAllPages } from "../../../lib/csvExport";
 import { Button } from "../../../components/ui/Button";
 import { Input } from "../../../components/ui/Input";
 import { Modal } from "../../../components/ui/Modal";
@@ -62,6 +64,25 @@ export function TeamTab({ projectId }: { projectId: string }) {
   return (
     <div className="min-w-0">
       <div className="mb-4 flex flex-wrap items-center justify-end gap-2">
+        <ExportCsvButton
+          fileName="project_team.csv"
+          disabled={total === 0}
+          getData={async () => {
+            const members = await fetchAllPages((pageLimit, pageOffset) =>
+              listProjectMembers(projectId, false, pageLimit, pageOffset),
+            );
+            return {
+              headers: ["employee_code", "employee_name", "trade", "role_on_project", "is_active"],
+              rows: members.map((member) => [
+                member.employee_code,
+                member.employee_name,
+                member.trade,
+                member.role_on_project,
+                member.is_active,
+              ]),
+            };
+          }}
+        />
         {hasPermission("employee.manage") && (
           <>
             <BulkUploadControls

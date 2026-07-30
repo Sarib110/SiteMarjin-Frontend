@@ -3,8 +3,10 @@ import { keepPreviousData, useMutation, useQuery, useQueryClient } from "@tansta
 import { Plus } from "lucide-react";
 import { createWbsNode, listWbsNodes, updateWbsNode, bulkUploadWbsNodes } from "../../../api/wbsNodes";
 import { BulkUploadControls } from "../../../components/ui/BulkUploadControls";
+import { ExportCsvButton } from "../../../components/ui/ExportCsvButton";
 import { useAuth } from "../../../context/AuthContext";
 import { useServerPagination } from "../../../hooks/useServerPagination";
+import { fetchAllPages } from "../../../lib/csvExport";
 import { Button } from "../../../components/ui/Button";
 import { Input } from "../../../components/ui/Input";
 import { Modal } from "../../../components/ui/Modal";
@@ -78,6 +80,27 @@ export function WbsTab({ projectId }: { projectId: string }) {
   return (
     <div className="min-w-0">
       <div className="mb-4 flex flex-wrap items-center justify-end gap-2">
+        <ExportCsvButton
+          fileName="wbs_nodes.csv"
+          disabled={total === 0}
+          getData={async () => {
+            const nodes = await fetchAllPages((pageLimit, pageOffset) =>
+              listWbsNodes(projectId, pageLimit, pageOffset),
+            );
+            const byId = new Map(nodes.map((node) => [node.id, node]));
+            return {
+              headers: ["code", "name", "description", "parent_code", "sort_order", "is_active"],
+              rows: nodes.map((node) => [
+                node.code,
+                node.name,
+                node.description,
+                node.parent_id ? byId.get(node.parent_id)?.code ?? "" : "",
+                node.sort_order,
+                node.is_active,
+              ]),
+            };
+          }}
+        />
         {hasPermission("project.update") && (
           <>
             <BulkUploadControls

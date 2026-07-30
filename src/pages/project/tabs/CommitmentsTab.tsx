@@ -10,11 +10,13 @@ import {
   type CommitmentType,
 } from "../../../api/commitments";
 import { BulkUploadControls } from "../../../components/ui/BulkUploadControls";
+import { ExportCsvButton } from "../../../components/ui/ExportCsvButton";
 import { listCostCodes } from "../../../api/costCodes";
 import { listVendors } from "../../../api/vendors";
 import { listWbsNodes } from "../../../api/wbsNodes";
 import { useAuth } from "../../../context/AuthContext";
 import { useServerPagination } from "../../../hooks/useServerPagination";
+import { fetchAllPages } from "../../../lib/csvExport";
 import { Button } from "../../../components/ui/Button";
 import { Input } from "../../../components/ui/Input";
 import { Modal } from "../../../components/ui/Modal";
@@ -105,6 +107,41 @@ export function CommitmentsTab({ projectId }: { projectId: string }) {
   return (
     <div className="min-w-0">
       <div className="mb-4 flex flex-wrap items-center justify-end gap-2">
+        <ExportCsvButton
+          fileName="commitments.csv"
+          disabled={total === 0}
+          getData={async () => {
+            const commitments = await fetchAllPages((pageLimit, pageOffset) =>
+              listCommitments(projectId, pageLimit, pageOffset),
+            );
+            return {
+              headers: [
+                "commitment_number",
+                "commitment_type",
+                "vendor_code",
+                "vendor_name",
+                "description",
+                "status",
+                "retention_percent",
+                "total_amount",
+                "retention_amount",
+                "net_amount",
+              ],
+              rows: commitments.map((commitment) => [
+                commitment.commitment_number,
+                commitment.commitment_type,
+                commitment.vendor_code,
+                commitment.vendor_name,
+                commitment.description,
+                commitment.status,
+                commitment.retention_percent,
+                commitment.total_amount,
+                commitment.retention_amount,
+                commitment.net_amount,
+              ]),
+            };
+          }}
+        />
         {hasPermission("commitment.manage") && (
           <>
             <BulkUploadControls

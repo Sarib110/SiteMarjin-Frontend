@@ -3,10 +3,12 @@ import { keepPreviousData, useMutation, useQuery, useQueryClient } from "@tansta
 import { Plus } from "lucide-react";
 import { listActualCosts, recordActualCost, bulkUploadActualCosts } from "../../../api/actualCosts";
 import { BulkUploadControls } from "../../../components/ui/BulkUploadControls";
+import { ExportCsvButton } from "../../../components/ui/ExportCsvButton";
 import { listCostCodes } from "../../../api/costCodes";
 import { listWbsNodes } from "../../../api/wbsNodes";
 import { useAuth } from "../../../context/AuthContext";
 import { useServerPagination } from "../../../hooks/useServerPagination";
+import { fetchAllPages } from "../../../lib/csvExport";
 import { Button } from "../../../components/ui/Button";
 import { Input } from "../../../components/ui/Input";
 import { Modal } from "../../../components/ui/Modal";
@@ -92,6 +94,41 @@ export function ActualCostsTab({ projectId }: { projectId: string }) {
   return (
     <div className="min-w-0">
       <div className="mb-4 flex flex-wrap items-center justify-end gap-2">
+        <ExportCsvButton
+          fileName="actual_costs.csv"
+          disabled={total === 0}
+          getData={async () => {
+            const [entries, wbsPage, costCodePage] = await Promise.all([
+              fetchAllPages((pageLimit, pageOffset) => listActualCosts(projectId, pageLimit, pageOffset)),
+              listWbsNodes(projectId, 200, 0),
+              listCostCodes(200, 0),
+            ]);
+            const wbsById = new Map(wbsPage.items.map((node) => [node.id, node]));
+            const codeById = new Map(costCodePage.items.map((code) => [code.id, code]));
+            return {
+              headers: [
+                "wbs_code",
+                "cost_code",
+                "cost_type",
+                "quantity",
+                "unit",
+                "amount",
+                "incurred_on",
+                "description",
+              ],
+              rows: entries.map((entry) => [
+                wbsById.get(entry.wbs_node_id)?.code ?? entry.wbs_node_id,
+                codeById.get(entry.cost_code_id)?.code ?? entry.cost_code_id,
+                entry.cost_type,
+                entry.quantity,
+                entry.unit,
+                entry.amount,
+                entry.incurred_on,
+                entry.description,
+              ]),
+            };
+          }}
+        />
         {hasPermission("actual_cost.record") && (
           <>
             <BulkUploadControls

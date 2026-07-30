@@ -2,9 +2,11 @@ import { useState, type FormEvent } from "react";
 import { keepPreviousData, useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { Plus } from "lucide-react";
 import { BulkUploadControls } from "../components/ui/BulkUploadControls";
+import { ExportCsvButton } from "../components/ui/ExportCsvButton";
 import { createVendor, listVendors, updateVendor, bulkUploadVendors } from "../api/vendors";
 import { useAuth } from "../context/AuthContext";
 import { useServerPagination } from "../hooks/useServerPagination";
+import { fetchAllPages } from "../lib/csvExport";
 import { PageHeader } from "../components/ui/PageHeader";
 import { Button } from "../components/ui/Button";
 import { Input } from "../components/ui/Input";
@@ -78,23 +80,46 @@ export function VendorsPage() {
         title="Vendors"
         description="Suppliers and subcontractors used on purchase orders and subcontracts."
         actions={
-          hasPermission("vendor.manage") ? (
-            <>
-              <BulkUploadControls
-                templateUrl="/vendors/template"
-                templateFileName="vendors_template.csv"
-                uploadMutationFn={bulkUploadVendors}
-                onSuccess={() => {
-                  reset();
-                  queryClient.invalidateQueries({ queryKey: ["vendors"] });
-                }}
-                entityName="Vendor"
-              />
-              <Button onClick={() => setOpen(true)} icon={Plus}>
-                New
-              </Button>
-            </>
-          ) : undefined
+          <>
+            <ExportCsvButton
+              fileName="vendors.csv"
+              disabled={total === 0}
+              getData={async () => {
+                const items = await fetchAllPages((pageLimit, pageOffset) => listVendors(pageLimit, pageOffset));
+                return {
+                  headers: ["code", "name", "contact_name", "email", "phone", "tax_id", "address", "notes", "is_active"],
+                  rows: items.map((item) => [
+                    item.code,
+                    item.name,
+                    item.contact_name,
+                    item.email,
+                    item.phone,
+                    item.tax_id,
+                    item.address,
+                    item.notes,
+                    item.is_active,
+                  ]),
+                };
+              }}
+            />
+            {hasPermission("vendor.manage") ? (
+              <>
+                <BulkUploadControls
+                  templateUrl="/vendors/template"
+                  templateFileName="vendors_template.csv"
+                  uploadMutationFn={bulkUploadVendors}
+                  onSuccess={() => {
+                    reset();
+                    queryClient.invalidateQueries({ queryKey: ["vendors"] });
+                  }}
+                  entityName="Vendor"
+                />
+                <Button onClick={() => setOpen(true)} icon={Plus}>
+                  New
+                </Button>
+              </>
+            ) : null}
+          </>
         }
       />
 

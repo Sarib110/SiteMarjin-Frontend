@@ -2,9 +2,11 @@ import { useState, type FormEvent } from "react";
 import { keepPreviousData, useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { Plus } from "lucide-react";
 import { BulkUploadControls } from "../components/ui/BulkUploadControls";
+import { ExportCsvButton } from "../components/ui/ExportCsvButton";
 import { createCostCode, listCostCodes, updateCostCode, bulkUploadCostCodes } from "../api/costCodes";
 import { useAuth } from "../context/AuthContext";
 import { useServerPagination } from "../hooks/useServerPagination";
+import { fetchAllPages } from "../lib/csvExport";
 import { PageHeader } from "../components/ui/PageHeader";
 import { Button } from "../components/ui/Button";
 import { Input } from "../components/ui/Input";
@@ -67,23 +69,36 @@ export function CostCodesPage() {
         title="Cost Codes"
         description="The catalog used to categorize budgets, commitments, change orders and actual costs."
         actions={
-          hasPermission("cost_code.manage") ? (
-            <>
-              <BulkUploadControls
-                templateUrl="/cost-codes/template"
-                templateFileName="cost_codes_template.csv"
-                uploadMutationFn={bulkUploadCostCodes}
-                onSuccess={() => {
-                  reset();
-                  queryClient.invalidateQueries({ queryKey: ["cost-codes"] });
-                }}
-                entityName="Cost Code"
-              />
-              <Button onClick={() => setOpen(true)} icon={Plus}>
-                New
-              </Button>
-            </>
-          ) : undefined
+          <>
+            <ExportCsvButton
+              fileName="cost_codes.csv"
+              disabled={total === 0}
+              getData={async () => {
+                const items = await fetchAllPages((pageLimit, pageOffset) => listCostCodes(pageLimit, pageOffset));
+                return {
+                  headers: ["code", "name", "description", "is_active"],
+                  rows: items.map((item) => [item.code, item.name, item.description, item.is_active]),
+                };
+              }}
+            />
+            {hasPermission("cost_code.manage") ? (
+              <>
+                <BulkUploadControls
+                  templateUrl="/cost-codes/template"
+                  templateFileName="cost_codes_template.csv"
+                  uploadMutationFn={bulkUploadCostCodes}
+                  onSuccess={() => {
+                    reset();
+                    queryClient.invalidateQueries({ queryKey: ["cost-codes"] });
+                  }}
+                  entityName="Cost Code"
+                />
+                <Button onClick={() => setOpen(true)} icon={Plus}>
+                  New
+                </Button>
+              </>
+            ) : null}
+          </>
         }
       />
 

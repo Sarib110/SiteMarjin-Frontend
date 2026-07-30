@@ -3,9 +3,11 @@ import { keepPreviousData, useMutation, useQuery, useQueryClient } from "@tansta
 import { useNavigate } from "react-router-dom";
 import { Plus } from "lucide-react";
 import { BulkUploadControls } from "../components/ui/BulkUploadControls";
+import { ExportCsvButton } from "../components/ui/ExportCsvButton";
 import { createProject, listProjects, bulkUploadProjects } from "../api/projects";
 import { useAuth } from "../context/AuthContext";
 import { useServerPagination } from "../hooks/useServerPagination";
+import { fetchAllPages } from "../lib/csvExport";
 import { PageHeader } from "../components/ui/PageHeader";
 import { Button } from "../components/ui/Button";
 import { Input } from "../components/ui/Input";
@@ -62,23 +64,44 @@ export function ProjectsPage() {
         title="Projects"
         description="Every project under cost control."
         actions={
-          hasPermission("project.create") ? (
-            <>
-              <BulkUploadControls
-                templateUrl="/projects/template"
-                templateFileName="projects_template.csv"
-                uploadMutationFn={bulkUploadProjects}
-                onSuccess={() => {
-                  reset();
-                  queryClient.invalidateQueries({ queryKey: ["projects"] });
-                }}
-                entityName="Project"
-              />
-              <Button onClick={() => setOpen(true)} icon={Plus}>
-                New
-              </Button>
-            </>
-          ) : undefined
+          <>
+            <ExportCsvButton
+              fileName="projects.csv"
+              disabled={total === 0}
+              getData={async () => {
+                const items = await fetchAllPages((pageLimit, pageOffset) => listProjects(pageLimit, pageOffset));
+                return {
+                  headers: ["code", "name", "status", "description", "start_date", "end_date", "created_at"],
+                  rows: items.map((project) => [
+                    project.code,
+                    project.name,
+                    project.status,
+                    project.description,
+                    project.start_date,
+                    project.end_date,
+                    project.created_at,
+                  ]),
+                };
+              }}
+            />
+            {hasPermission("project.create") ? (
+              <>
+                <BulkUploadControls
+                  templateUrl="/projects/template"
+                  templateFileName="projects_template.csv"
+                  uploadMutationFn={bulkUploadProjects}
+                  onSuccess={() => {
+                    reset();
+                    queryClient.invalidateQueries({ queryKey: ["projects"] });
+                  }}
+                  entityName="Project"
+                />
+                <Button onClick={() => setOpen(true)} icon={Plus}>
+                  New
+                </Button>
+              </>
+            ) : null}
+          </>
         }
       />
 

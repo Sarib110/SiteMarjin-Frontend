@@ -11,10 +11,12 @@ import {
   bulkUploadBudgetLines,
 } from "../../../api/budgetLines";
 import { BulkUploadControls } from "../../../components/ui/BulkUploadControls";
+import { ExportCsvButton } from "../../../components/ui/ExportCsvButton";
 import { listCostCodes } from "../../../api/costCodes";
 import { listWbsNodes } from "../../../api/wbsNodes";
 import { useAuth } from "../../../context/AuthContext";
 import { useServerPagination } from "../../../hooks/useServerPagination";
+import { fetchAllPages } from "../../../lib/csvExport";
 import { Button } from "../../../components/ui/Button";
 import { Input } from "../../../components/ui/Input";
 import { Modal } from "../../../components/ui/Modal";
@@ -134,6 +136,43 @@ export function BudgetTab({ projectId }: { projectId: string }) {
   return (
     <div className="min-w-0">
       <div className="mb-4 flex flex-wrap items-center justify-end gap-2">
+        <ExportCsvButton
+          fileName="budget_lines.csv"
+          disabled={total === 0}
+          getData={async () => {
+            const [lines, wbsPage, costCodePage] = await Promise.all([
+              fetchAllPages((pageLimit, pageOffset) => listBudgetLines(projectId, pageLimit, pageOffset)),
+              listWbsNodes(projectId, 200, 0),
+              listCostCodes(200, 0),
+            ]);
+            const wbsById = new Map(wbsPage.items.map((node) => [node.id, node]));
+            const codeById = new Map(costCodePage.items.map((code) => [code.id, code]));
+            return {
+              headers: [
+                "wbs_code",
+                "cost_code",
+                "cost_type",
+                "quantity",
+                "unit",
+                "quantity_complete",
+                "percent_complete",
+                "original_amount",
+                "current_amount",
+              ],
+              rows: lines.map((line) => [
+                wbsById.get(line.wbs_node_id)?.code ?? line.wbs_node_id,
+                codeById.get(line.cost_code_id)?.code ?? line.cost_code_id,
+                line.cost_type,
+                line.quantity,
+                line.unit,
+                line.quantity_complete,
+                line.percent_complete,
+                line.original_amount,
+                line.current_amount,
+              ]),
+            };
+          }}
+        />
         {hasPermission("budget.manage") && (
           <>
             <BulkUploadControls

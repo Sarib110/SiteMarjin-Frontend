@@ -2,10 +2,12 @@ import { useState, type FormEvent } from "react";
 import { keepPreviousData, useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { Plus } from "lucide-react";
 import { BulkUploadControls } from "../components/ui/BulkUploadControls";
+import { ExportCsvButton } from "../components/ui/ExportCsvButton";
 import { createEmployee, listEmployees, updateEmployee, bulkUploadEmployees, type Employee } from "../api/employees";
 import { listEmploymentTypes, type EmploymentTypeValue } from "../api/employmentTypes";
 import { useAuth } from "../context/AuthContext";
 import { useServerPagination } from "../hooks/useServerPagination";
+import { fetchAllPages } from "../lib/csvExport";
 import { PageHeader } from "../components/ui/PageHeader";
 import { Button } from "../components/ui/Button";
 import { Input } from "../components/ui/Input";
@@ -210,23 +212,60 @@ export function EmployeesPage() {
         title="Employees"
         description="People who can be assigned to project teams for labor tracking."
         actions={
-          hasPermission("employee.manage") ? (
-            <>
-              <BulkUploadControls
-                templateUrl="/employees/template"
-                templateFileName="employees_template.csv"
-                uploadMutationFn={bulkUploadEmployees}
-                onSuccess={() => {
-                  reset();
-                  queryClient.invalidateQueries({ queryKey: ["employees"] });
-                }}
-                entityName="Employee"
-              />
-              <Button onClick={openCreate} icon={Plus}>
-                New
-              </Button>
-            </>
-          ) : undefined
+          <>
+            <ExportCsvButton
+              fileName="employees.csv"
+              disabled={total === 0}
+              getData={async () => {
+                const items = await fetchAllPages((pageLimit, pageOffset) => listEmployees(pageLimit, pageOffset));
+                return {
+                  headers: [
+                    "code",
+                    "full_name",
+                    "job_title",
+                    "department",
+                    "trade",
+                    "employment_type",
+                    "email",
+                    "phone",
+                    "default_hourly_rate",
+                    "hire_date",
+                    "is_active",
+                  ],
+                  rows: items.map((item) => [
+                    item.code,
+                    item.full_name,
+                    item.job_title,
+                    item.department,
+                    item.trade,
+                    item.employment_type,
+                    item.email,
+                    item.phone,
+                    item.default_hourly_rate,
+                    item.hire_date,
+                    item.is_active,
+                  ]),
+                };
+              }}
+            />
+            {hasPermission("employee.manage") ? (
+              <>
+                <BulkUploadControls
+                  templateUrl="/employees/template"
+                  templateFileName="employees_template.csv"
+                  uploadMutationFn={bulkUploadEmployees}
+                  onSuccess={() => {
+                    reset();
+                    queryClient.invalidateQueries({ queryKey: ["employees"] });
+                  }}
+                  entityName="Employee"
+                />
+                <Button onClick={openCreate} icon={Plus}>
+                  New
+                </Button>
+              </>
+            ) : null}
+          </>
         }
       />
 

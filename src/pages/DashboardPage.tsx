@@ -5,6 +5,7 @@ import { PortfolioVisuals } from "../components/portfolio/PortfolioVisuals";
 import { PageHeader } from "../components/ui/PageHeader";
 import { Badge } from "../components/ui/Badge";
 import { EmptyState } from "../components/ui/EmptyState";
+import { ExportCsvButton } from "../components/ui/ExportCsvButton";
 import { PageSpinner } from "../components/ui/Spinner";
 import { Pagination } from "../components/ui/Pagination";
 import { SummaryTile } from "../components/ui/SummaryTile";
@@ -58,6 +59,41 @@ export function DashboardPage() {
       <PageHeader
         title="Portfolio"
         description="All open projects — see which jobs are healthy and which are projected to overrun."
+        actions={
+          <ExportCsvButton
+            fileName="portfolio_cost_report.csv"
+            getData={() => ({
+              headers: [
+                "code",
+                "name",
+                "status",
+                "current_budget",
+                "committed",
+                "actual",
+                "etc",
+                "eac",
+                "vac",
+                "percent_complete",
+                "lines_at_risk",
+                "at_risk",
+              ],
+              rows: chartProjects.map((project) => [
+                project.code,
+                project.name,
+                project.status,
+                project.current_budget,
+                project.committed,
+                project.actual,
+                project.etc,
+                project.eac,
+                project.vac,
+                project.percent_complete,
+                project.lines_at_risk,
+                project.at_risk,
+              ]),
+            })}
+          />
+        }
       />
 
       <div className="grid grid-cols-2 gap-3 md:grid-cols-4">
