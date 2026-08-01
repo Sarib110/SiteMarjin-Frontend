@@ -29,7 +29,7 @@ export function AuthField({ label, icon: Icon, hint, className, type, id, ...pro
           id={inputId}
           type={inputType}
           className={cn(
-            "w-full rounded-xl border border-border bg-page px-3.5 py-2.5 text-sm text-heading outline-none transition-all placeholder:text-muted/70 focus:border-primary focus:bg-surface focus:ring-4 focus:ring-primary/10",
+            "auth-field-input w-full rounded-xl border border-border bg-page px-3.5 py-2.5 text-sm text-heading outline-none transition-all placeholder:text-muted/70 focus:border-primary focus:bg-surface focus:ring-4 focus:ring-primary/10",
             Icon && "pl-10",
             isPassword && "pr-10",
             className,

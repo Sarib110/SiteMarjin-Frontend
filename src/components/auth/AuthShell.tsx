@@ -15,23 +15,23 @@ export function AuthShell({
   return (
     <div className="flex min-h-screen">
       <aside className="relative hidden w-[44%] overflow-hidden bg-primary lg:flex lg:flex-col lg:justify-between lg:p-12">
-        <div className="pointer-events-none absolute -right-16 -top-16 h-64 w-64 rounded-full bg-white/10" />
-        <div className="pointer-events-none absolute -bottom-20 -left-10 h-72 w-72 rounded-full bg-white/10" />
-        <div className="relative flex items-center gap-3 text-inverse">
-          <div className="flex h-12 w-12 items-center justify-center rounded-xl bg-white/15">
+        <div className="pointer-events-none absolute -right-16 -top-16 h-64 w-64 rounded-full bg-black/5" />
+        <div className="pointer-events-none absolute -bottom-20 -left-10 h-72 w-72 rounded-full bg-black/5" />
+        <div className="relative flex items-center gap-3 text-on-primary">
+          <div className="flex h-12 w-12 items-center justify-center rounded-xl bg-black/10">
             <Building2 className="h-6 w-6" strokeWidth={1.75} />
           </div>
           <span className="text-2xl font-bold tracking-tight">SiteMargin</span>
         </div>
-        <div className="relative max-w-sm text-inverse">
+        <div className="relative max-w-sm text-on-primary">
           <h2 className="mb-3 text-3xl font-semibold leading-tight tracking-tight">
             Project cost control that stays ahead of the jobsite.
           </h2>
-          <p className="text-sm leading-relaxed text-white/80">
+          <p className="text-sm leading-relaxed text-on-primary/80">
             Budgets, commitments, and actuals in one workspace — so every dollar on the project is accounted for.
           </p>
         </div>
-        <p className="relative text-xs text-white/55">© {new Date().getFullYear()} SiteMargin</p>
+        <p className="relative text-xs text-on-primary/60">© {new Date().getFullYear()} SiteMargin</p>
       </aside>
 
       <main className="flex flex-1 items-center justify-center bg-page px-4 py-10 sm:px-8">

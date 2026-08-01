@@ -20,6 +20,25 @@ body {
   -moz-osx-font-smoothing: grayscale;
 }
 
+/* ─── Chrome Autofill overrides ──────────── */
+input:-webkit-autofill,
+input:-webkit-autofill:hover, 
+input:-webkit-autofill:focus, 
+input:-webkit-autofill:active {
+    -webkit-box-shadow: 0 0 0 30px var(--bg-card) inset !important;
+    -webkit-text-fill-color: var(--text-heading) !important;
+    transition: background-color 5000s ease-in-out 0s;
+}
+
+/* Auth fields sit on var(--bg-page) rather than var(--color-surface) */
+.auth-field-input:-webkit-autofill,
+.auth-field-input:-webkit-autofill:hover, 
+.auth-field-input:-webkit-autofill:focus, 
+.auth-field-input:-webkit-autofill:active {
+    -webkit-box-shadow: 0 0 0 30px var(--bg-page) inset !important;
+    -webkit-text-fill-color: var(--text-heading) !important;
+}
+
 /* ─── Scrollbar suppression & custom scrollbars ──────────── */
 
 .no-scrollbar {
@@ -270,7 +289,7 @@ select:-webkit-autofill,
 select:-webkit-autofill:hover,
 select:-webkit-autofill:focus,
 select:-webkit-autofill:active {
-  -webkit-text-fill-color: inherit !important;
+  -webkit-text-fill-color: var(--text-heading) !important;
   transition: background-color 600000s ease-in-out 0s !important;
   box-shadow: none !important;
   -webkit-box-shadow: none !important;
