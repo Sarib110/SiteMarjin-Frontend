@@ -23,7 +23,7 @@ function formatPercent(value: string | null) {
 
 export function DashboardPage() {
   const navigate = useNavigate();
-  const { page, setPage, limit, offset } = useServerPagination();
+  const { setPage, limit, offset } = useServerPagination();
   const query = useQuery({
     queryKey: ["portfolio-cost-report", limit, offset],
     queryFn: () => getPortfolioCostReport(false, limit, offset),

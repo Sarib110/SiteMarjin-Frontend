@@ -1,5 +1,6 @@
 import { useState } from "react";
 import { Outlet } from "react-router-dom";
+import { AppGuideAssistant } from "../assistant/AppGuideAssistant";
 import { Sidebar } from "./Sidebar";
 
 export function AppLayout() {
@@ -13,6 +14,7 @@ export function AppLayout() {
           <Outlet />
         </main>
       </div>
+      <AppGuideAssistant />
     </div>
   );
 }

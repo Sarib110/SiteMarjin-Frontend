@@ -32,7 +32,7 @@ import { formatCurrency, formatDate } from "../../../lib/utils";
 export function BudgetTab({ projectId }: { projectId: string }) {
   const { hasPermission } = useAuth();
   const queryClient = useQueryClient();
-  const { page, setPage, limit, offset, reset, searchInput, setSearchInput, q } = useServerPagination();
+  const { setPage, limit, offset, reset, searchInput, setSearchInput, q } = useServerPagination();
   const [createOpen, setCreateOpen] = useState(false);
   const [reviseId, setReviseId] = useState<string | null>(null);
   const [historyId, setHistoryId] = useState<string | null>(null);

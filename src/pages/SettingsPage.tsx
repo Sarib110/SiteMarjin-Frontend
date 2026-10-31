@@ -64,7 +64,6 @@ const PERMISSION_GROUPS: { title: string; permissions: Permission[] }[] = [
 const ALL_PERMISSIONS = PERMISSION_GROUPS.flatMap((group) => group.permissions);
 
 const selectClass = "w-full h-[40px] px-3.5 rounded-xl bg-surface border border-border text-heading font-medium text-sm outline-none focus:border-primary focus:ring-2 focus:ring-primary/20";
-  "rounded-lg border border-border bg-surface px-3 py-2 text-sm text-heading outline-none focus:border-primary";
 
 export function SettingsPage() {
   const { hasPermission } = useAuth();

@@ -26,7 +26,7 @@ const selectClass =
 export function ActualCostsTab({ projectId }: { projectId: string }) {
   const { hasPermission } = useAuth();
   const queryClient = useQueryClient();
-  const { page, setPage, limit, offset, reset, searchInput, setSearchInput, q } = useServerPagination();
+  const { setPage, limit, offset, reset, searchInput, setSearchInput, q } = useServerPagination();
   const [open, setOpen] = useState(false);
   const [wbsNodeId, setWbsNodeId] = useState("");
   const [costCodeId, setCostCodeId] = useState("");

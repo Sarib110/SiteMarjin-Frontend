@@ -21,7 +21,7 @@ import { Table, Th, Td, Tr } from "../components/ui/Table";
 export function CostCodesPage() {
   const { hasPermission } = useAuth();
   const queryClient = useQueryClient();
-  const { page, setPage, limit, offset, reset, searchInput, setSearchInput, q } = useServerPagination();
+  const { setPage, limit, offset, reset, searchInput, setSearchInput, q } = useServerPagination();
   const [open, setOpen] = useState(false);
   const [code, setCode] = useState("");
   const [name, setName] = useState("");

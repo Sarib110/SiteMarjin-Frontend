@@ -119,7 +119,7 @@ function updatePayload(form: FormState) {
 export function EmployeesPage() {
   const { hasPermission } = useAuth();
   const queryClient = useQueryClient();
-  const { page, setPage, limit, offset, reset, searchInput, setSearchInput, q } = useServerPagination();
+  const { setPage, limit, offset, reset, searchInput, setSearchInput, q } = useServerPagination();
   const [open, setOpen] = useState(false);
   const [editing, setEditing] = useState<Employee | null>(null);
   const [form, setForm] = useState<FormState>(emptyForm);

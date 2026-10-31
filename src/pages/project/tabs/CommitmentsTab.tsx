@@ -53,7 +53,7 @@ const selectClass =
 export function CommitmentsTab({ projectId }: { projectId: string }) {
   const { hasPermission } = useAuth();
   const queryClient = useQueryClient();
-  const { page, setPage, limit, offset, reset, searchInput, setSearchInput, q } = useServerPagination();
+  const { setPage, limit, offset, reset, searchInput, setSearchInput, q } = useServerPagination();
   const [createOpen, setCreateOpen] = useState(false);
   const [selectedId, setSelectedId] = useState<string | null>(null);
   const [number, setNumber] = useState("");
