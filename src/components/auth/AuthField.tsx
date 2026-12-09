@@ -16,11 +16,8 @@ export function AuthField({ label, icon: Icon, hint, className, type, id, ...pro
 
   return (
     <div className="group flex flex-col gap-1.5">
-      <div className="flex items-center justify-between px-0.5">
-        <label
-          htmlFor={inputId}
-          className="text-[11px] font-semibold uppercase tracking-[0.08em] text-muted transition-colors group-focus-within:text-heading"
-        >
+      <div className="flex items-center justify-between">
+        <label htmlFor={inputId} className="text-xs font-medium text-heading">
           {label}
           {props.required && <span className="ml-0.5 text-danger">*</span>}
         </label>
@@ -29,17 +26,17 @@ export function AuthField({ label, icon: Icon, hint, className, type, id, ...pro
       <div className="relative flex items-center">
         {Icon && (
           <Icon
-            className="pointer-events-none absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-muted transition-colors group-focus-within:text-primary"
-            strokeWidth={1.8}
+            className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted transition-colors group-focus-within:text-heading"
+            strokeWidth={1.75}
           />
         )}
         <input
           id={inputId}
           type={inputType}
           className={cn(
-            "auth-field-input h-11 w-full rounded-xl border border-border bg-page px-3.5 text-sm text-heading outline-none transition-all duration-150 placeholder:text-muted/65 hover:border-border-hover focus:border-primary focus:bg-surface focus:ring-4 focus:ring-primary/15",
-            Icon && "pl-10",
-            isPassword && "pr-10",
+            "auth-field-input h-10 w-full rounded-lg border border-border bg-page px-3 text-[13.5px] text-heading outline-none transition-colors placeholder:text-muted/60 hover:border-border-hover focus:border-heading/40 focus:bg-surface",
+            Icon && "pl-9",
+            isPassword && "pr-9",
             className,
           )}
           {...props}
@@ -48,11 +45,11 @@ export function AuthField({ label, icon: Icon, hint, className, type, id, ...pro
           <button
             type="button"
             onClick={() => setShowPassword((value) => !value)}
-            className="absolute right-2 top-1/2 -translate-y-1/2 cursor-pointer rounded-lg p-1.5 text-muted transition-colors hover:bg-page hover:text-heading"
+            className="absolute right-2 top-1/2 -translate-y-1/2 cursor-pointer rounded-md p-1 text-muted transition-colors hover:text-heading"
             tabIndex={-1}
             aria-label={showPassword ? "Hide password" : "Show password"}
           >
-            {showPassword ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
+            {showPassword ? <EyeOff className="h-3.5 w-3.5" /> : <Eye className="h-3.5 w-3.5" />}
           </button>
         )}
       </div>
