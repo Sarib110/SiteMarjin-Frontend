@@ -1,6 +1,6 @@
 import { useState, type FormEvent } from "react";
 import { Navigate, useNavigate, useSearchParams } from "react-router-dom";
-import { AlertCircle, Building2, Loader2, Lock, Mail } from "lucide-react";
+import { AlertCircle, ArrowRight, Building2, Loader2, Lock, Mail } from "lucide-react";
 import { useAuth } from "../context/AuthContext";
 import { AuthShell } from "../components/auth/AuthShell";
 import { AuthField } from "../components/auth/AuthField";
@@ -28,7 +28,7 @@ export function LoginPage() {
 
   if (loading) {
     return (
-      <div className="flex h-screen items-center justify-center bg-page">
+      <div className="flex h-screen items-center justify-center bg-[#0B0F12]">
         <PageSpinner />
       </div>
     );
@@ -57,19 +57,23 @@ export function LoginPage() {
   return (
     <AuthShell
       title="Sign in"
-      subtitle={hostSlug ? `Continue to ${hostSlug}` : "Sign in to your SiteMargin workspace."}
+      subtitle={
+        hostSlug
+          ? `Continue to ${hostSlug}`
+          : "Access your EPC cost control & project margins."
+      }
       footer={
         <>
           Don&apos;t have a workspace?{" "}
-          <a href="/signup" className="font-medium text-heading underline-offset-4 hover:underline">
+          <a href="/signup" className="font-medium text-white underline-offset-4 hover:underline">
             Create one
           </a>
         </>
       }
     >
       {error && (
-        <div className="mb-4 flex items-start gap-2 rounded-lg border border-danger/25 bg-danger-subtle px-3 py-2.5 text-xs text-danger">
-          <AlertCircle className="mt-0.5 h-3.5 w-3.5 shrink-0" />
+        <div className="mb-4 flex items-start gap-2 rounded-xl border border-[#f87171]/30 bg-[#f87171]/10 px-3.5 py-2.5 text-xs text-[#fca5a5]">
+          <AlertCircle className="mt-0.5 h-4 w-4 shrink-0" />
           <span>{error}</span>
         </div>
       )}
@@ -87,10 +91,10 @@ export function LoginPage() {
           />
         )}
         <AuthField
-          label="Email"
+          label="Email address"
           icon={Mail}
           type="email"
-          placeholder="you@company.com"
+          placeholder="name@company.com"
           value={email}
           onChange={(e) => setEmail(e.target.value)}
           autoComplete="email"
@@ -110,7 +114,7 @@ export function LoginPage() {
         <button
           type="submit"
           disabled={submitting}
-          className="mt-2 flex h-11 w-full cursor-pointer items-center justify-center gap-2 rounded-xl bg-heading px-4 text-sm font-semibold text-inverse shadow-sm transition-all duration-150 hover:opacity-90 active:scale-[0.99] disabled:cursor-not-allowed disabled:opacity-50"
+          className="group mt-2 flex h-11 w-full cursor-pointer items-center justify-center gap-2 rounded-xl bg-[#A4E638] px-5 text-sm font-semibold text-[#0B0F12] shadow-[0_8px_24px_rgba(164,230,56,0.22)] transition-all duration-150 hover:bg-[#b5f052] active:scale-[0.99] disabled:cursor-not-allowed disabled:opacity-60"
         >
           {submitting ? (
             <>
@@ -118,7 +122,10 @@ export function LoginPage() {
               <span>Signing in...</span>
             </>
           ) : (
-            <span>Sign in</span>
+            <>
+              <span>Sign in to Workspace</span>
+              <ArrowRight className="h-4 w-4 transition-transform duration-150 group-hover:translate-x-0.5" />
+            </>
           )}
         </button>
       </form>
