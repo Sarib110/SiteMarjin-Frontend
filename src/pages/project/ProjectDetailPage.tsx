@@ -21,11 +21,11 @@ const statusTone = { planning: "neutral", active: "success", on_hold: "warning",
 const tabs = [
   { key: "overview", label: "Overview" },
   { key: "report", label: "Cost Report" },
-  { key: "contract", label: "Contract & Margin" },
+  { key: "contract", label: "Contract" },
   { key: "budget", label: "Budget" },
   { key: "commitments", label: "Commitments" },
-  { key: "actuals", label: "Actual Costs" },
-  { key: "accruals", label: "Accruals (CVR)" },
+  { key: "actuals", label: "Actuals" },
+  { key: "accruals", label: "Accruals" },
   { key: "documents", label: "Documents" },
   { key: "wbs", label: "WBS" },
   { key: "team", label: "Team" },
@@ -74,14 +74,14 @@ export function ProjectDetailPage() {
         <p className="mt-1 text-sm text-muted">{project.code}</p>
       </div>
 
-      <div className="mb-6 flex gap-1 overflow-x-auto border-b border-border">
+      <div className="no-scrollbar mb-6 flex items-center gap-1 overflow-x-auto border-b border-border">
         {tabs.map((item) => (
           <button
             key={item.key}
             type="button"
             onClick={() => setTab(item.key)}
             className={
-              "cursor-pointer whitespace-nowrap border-b-2 px-3 py-2.5 text-sm font-medium transition-colors " +
+              "cursor-pointer whitespace-nowrap border-b-2 px-3 py-2.5 text-[13px] font-medium transition-colors " +
               (tab === item.key ? "border-primary text-primary" : "border-transparent text-muted hover:text-heading")
             }
           >
