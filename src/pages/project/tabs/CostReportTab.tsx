@@ -21,6 +21,7 @@ import { Button } from "../../../components/ui/Button";
 import { ForecastVisuals } from "../../../components/forecast/ForecastVisuals";
 import { cn, formatCompactCurrency, formatCurrency } from "../../../lib/utils";
 import { SummaryTile } from "../../../components/ui/SummaryTile";
+import { McrSnapshotsSection } from "./McrSnapshotsSection";
 
 const methodLabel: Record<ForecastMethod, string> = {
   performance: "Performance",
@@ -93,7 +94,9 @@ export function CostReportTab({ projectId }: { projectId: string }) {
   const tableBusy = query.isFetching && !query.isLoading;
 
   return (
-    <div className="flex flex-col gap-5">
+    <div className="flex flex-col gap-6">
+      <McrSnapshotsSection projectId={projectId} />
+
       <div className="flex flex-col gap-3">
         <div className="flex flex-wrap items-start justify-between gap-3">
           <div>

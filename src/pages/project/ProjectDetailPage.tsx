@@ -10,19 +10,25 @@ import { WbsTab } from "./tabs/WbsTab";
 import { BudgetTab } from "./tabs/BudgetTab";
 import { CommitmentsTab } from "./tabs/CommitmentsTab";
 import { ActualCostsTab } from "./tabs/ActualCostsTab";
+import { AccrualsTab } from "./tabs/AccrualsTab";
+import { ContractMarginTab } from "./tabs/ContractMarginTab";
 import { CostReportTab } from "./tabs/CostReportTab";
+import { DocumentsTab } from "./tabs/DocumentsTab";
 import { TeamTab } from "./tabs/TeamTab";
 
 const statusTone = { planning: "neutral", active: "success", on_hold: "warning", closed: "danger" } as const;
 
 const tabs = [
   { key: "overview", label: "Overview" },
-  { key: "wbs", label: "WBS" },
+  { key: "report", label: "Cost Report" },
+  { key: "contract", label: "Contract & Margin" },
   { key: "budget", label: "Budget" },
   { key: "commitments", label: "Commitments" },
   { key: "actuals", label: "Actual Costs" },
+  { key: "accruals", label: "Accruals (CVR)" },
+  { key: "documents", label: "Documents" },
+  { key: "wbs", label: "WBS" },
   { key: "team", label: "Team" },
-  { key: "report", label: "Cost Report" },
 ] as const;
 
 type TabKey = (typeof tabs)[number]["key"];
@@ -85,12 +91,15 @@ export function ProjectDetailPage() {
       </div>
 
       {tab === "overview" && <OverviewTab project={project} />}
-      {tab === "wbs" && <WbsTab projectId={projectId} />}
+      {tab === "report" && <CostReportTab projectId={projectId} />}
+      {tab === "contract" && <ContractMarginTab projectId={projectId} />}
       {tab === "budget" && <BudgetTab projectId={projectId} />}
       {tab === "commitments" && <CommitmentsTab projectId={projectId} />}
       {tab === "actuals" && <ActualCostsTab projectId={projectId} />}
+      {tab === "accruals" && <AccrualsTab projectId={projectId} />}
+      {tab === "documents" && <DocumentsTab projectId={projectId} />}
+      {tab === "wbs" && <WbsTab projectId={projectId} />}
       {tab === "team" && <TeamTab projectId={projectId} />}
-      {tab === "report" && <CostReportTab projectId={projectId} />}
     </div>
   );
 }

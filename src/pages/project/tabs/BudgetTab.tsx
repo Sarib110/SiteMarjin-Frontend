@@ -28,6 +28,7 @@ import { Table, Th, Td, Tr } from "../../../components/ui/Table";
 import { CostTypeSelect } from "../../../components/CostTypeSelect";
 import { UnitSelect } from "../../../components/UnitSelect";
 import { formatCurrency, formatDate } from "../../../lib/utils";
+import { BudgetTransfersSection } from "./BudgetTransfersSection";
 
 export function BudgetTab({ projectId }: { projectId: string }) {
   const { hasPermission } = useAuth();
@@ -489,6 +490,8 @@ export function BudgetTab({ projectId }: { projectId: string }) {
           )}
         </div>
       </Modal>
+
+      <BudgetTransfersSection projectId={projectId} />
     </div>
   );
 }
