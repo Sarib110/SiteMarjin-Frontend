@@ -367,6 +367,42 @@ input:-webkit-autofill:active {
   animation: auth-glow-drift 12s ease-in-out infinite;
 }
 
+@keyframes auth-beam-flow {
+  0% {
+    stroke-dashoffset: 180;
+  }
+  100% {
+    stroke-dashoffset: 0;
+  }
+}
+
+@keyframes auth-node-pulse {
+  0%, 100% {
+    opacity: 0.45;
+    transform: scale(1);
+  }
+  50% {
+    opacity: 0.95;
+    transform: scale(1.06);
+  }
+}
+
+.auth-beam {
+  stroke-dasharray: 28 152;
+  animation: auth-beam-flow 3.4s linear infinite;
+}
+
+.auth-beam-slow {
+  stroke-dasharray: 24 156;
+  animation: auth-beam-flow 4.6s linear infinite;
+}
+
+.auth-node-ring {
+  transform-box: fill-box;
+  transform-origin: center;
+  animation: auth-node-pulse 3.6s ease-in-out infinite;
+}
+
 /* Completely block browser native autofill backgrounds globally */
 input:-webkit-autofill,
 input:-webkit-autofill:hover,

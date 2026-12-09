@@ -110,7 +110,7 @@ export function LoginPage() {
         <button
           type="submit"
           disabled={submitting}
-          className="mt-2 flex h-10 w-full cursor-pointer items-center justify-center gap-2 rounded-lg bg-heading px-4 text-[13.5px] font-medium text-inverse transition-opacity hover:opacity-90 disabled:cursor-not-allowed disabled:opacity-50"
+          className="mt-2 flex h-11 w-full cursor-pointer items-center justify-center gap-2 rounded-xl bg-heading px-4 text-sm font-semibold text-inverse shadow-sm transition-all duration-150 hover:opacity-90 active:scale-[0.99] disabled:cursor-not-allowed disabled:opacity-50"
         >
           {submitting ? (
             <>
