@@ -78,7 +78,7 @@ export function LoginPage() {
         </div>
       )}
 
-      <form onSubmit={handleSubmit} className="flex flex-col gap-3.5" noValidate>
+      <form onSubmit={handleSubmit} className="flex flex-col gap-3" noValidate>
         {!hostSlug && (
           <AuthField
             label="Workspace"
@@ -114,7 +114,7 @@ export function LoginPage() {
         <button
           type="submit"
           disabled={submitting}
-          className="group mt-1.5 flex h-11 w-full cursor-pointer items-center justify-between rounded-xl bg-[#A4E638] px-5 text-sm font-semibold text-[#0B0F12] shadow-[0_8px_24px_rgba(164,230,56,0.22)] transition-all duration-150 hover:bg-[#b5f052] active:scale-[0.99] disabled:cursor-not-allowed disabled:opacity-60"
+          className="group mt-1 flex h-10 w-full cursor-pointer items-center justify-between rounded-xl bg-[#A4E638] px-4 text-[13.5px] font-semibold text-[#0B0F12] shadow-[0_6px_20px_rgba(164,230,56,0.2)] transition-all duration-150 hover:bg-[#b5f052] active:scale-[0.99] disabled:cursor-not-allowed disabled:opacity-60"
         >
           {submitting ? (
             <span className="mx-auto inline-flex items-center gap-2">
