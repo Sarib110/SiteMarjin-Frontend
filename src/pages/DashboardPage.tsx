@@ -51,10 +51,13 @@ export function DashboardPage() {
   const { summary, projects, chart_projects: chartProjects } = report;
 
   return (
-    <div className="flex min-w-0 flex-col gap-5">
-      <PageHeader title="Portfolio" />
+    <div className="flex min-w-0 flex-col gap-6">
+      <PageHeader
+        title="Portfolio Overview"
+        subtitle="Real-time 3-way cost visibility across approved budgets, commitments, and verified actuals."
+      />
 
-      <div className="grid grid-cols-2 gap-3 md:grid-cols-4">
+      <div className="grid grid-cols-2 gap-3.5 lg:grid-cols-4">
         <SummaryTile label="Projects" value={String(summary.project_count)} />
         <SummaryTile
           label="At risk"
