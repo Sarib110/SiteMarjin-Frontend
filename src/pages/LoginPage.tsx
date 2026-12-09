@@ -1,6 +1,6 @@
 import { useState, type FormEvent } from "react";
 import { Navigate, useNavigate, useSearchParams } from "react-router-dom";
-import { Building2, Lock, Mail, Sparkles } from "lucide-react";
+import { Building2, Lock, Mail } from "lucide-react";
 import { useAuth } from "../context/AuthContext";
 import { AuthShell } from "../components/auth/AuthShell";
 import { AuthField } from "../components/auth/AuthField";
@@ -55,20 +55,13 @@ export function LoginPage() {
     }
   }
 
-  function fillDemoCredentials() {
-    if (!hostSlug) setWorkspace(DEMO_WORKSPACE);
-    setEmail(DEMO_EMAIL);
-    setPassword(DEMO_PASSWORD);
-    setError("");
-  }
-
   return (
     <AuthShell
       title="Sign in"
       subtitle={
         hostSlug
           ? `Continue to ${hostSlug}`
-          : "Sign in to your workspace or explore the live demo."
+          : "Sign in to your SiteMargin workspace."
       }
       footer={
         <>
@@ -121,27 +114,6 @@ export function LoginPage() {
           {submitting ? "Signing in..." : "Sign in"}
         </Button>
       </form>
-
-      <div className="mt-5 rounded-xl border border-border bg-surface-subtle/60 p-3.5 text-xs">
-        <div className="mb-2 flex items-center justify-between gap-2">
-          <span className="inline-flex items-center gap-1.5 font-semibold text-ink">
-            <Sparkles className="h-3.5 w-3.5 text-primary" />
-            Live Demo Account
-          </span>
-          <button
-            type="button"
-            onClick={fillDemoCredentials}
-            className="font-semibold text-primary hover:underline cursor-pointer"
-          >
-            Auto-fill
-          </button>
-        </div>
-        <div className="grid grid-cols-1 gap-1 font-mono text-[11px] text-ink-muted">
-          <div>Workspace: <span className="text-ink">{DEMO_WORKSPACE}</span></div>
-          <div>Email: <span className="text-ink">{DEMO_EMAIL}</span></div>
-          <div>Password: <span className="text-ink">{DEMO_PASSWORD}</span></div>
-        </div>
-      </div>
     </AuthShell>
   );
 }
