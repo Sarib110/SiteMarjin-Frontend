@@ -15,21 +15,29 @@ export function AuthField({ label, icon: Icon, hint, className, type, id, ...pro
   const inputId = id ?? label.toLowerCase().replace(/\s+/g, "-");
 
   return (
-    <div className="flex flex-col gap-1.5">
+    <div className="group flex flex-col gap-1.5">
       <div className="flex items-center justify-between px-0.5">
-        <label htmlFor={inputId} className="text-[11px] font-semibold uppercase tracking-wider text-heading">
+        <label
+          htmlFor={inputId}
+          className="text-[11px] font-semibold uppercase tracking-[0.08em] text-muted transition-colors group-focus-within:text-heading"
+        >
           {label}
           {props.required && <span className="ml-0.5 text-danger">*</span>}
         </label>
         {hint}
       </div>
       <div className="relative flex items-center">
-        {Icon && <Icon className="pointer-events-none absolute left-3.5 top-1/2 -translate-y-1/2 h-4 w-4 text-muted" strokeWidth={1.75} />}
+        {Icon && (
+          <Icon
+            className="pointer-events-none absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-muted transition-colors group-focus-within:text-primary"
+            strokeWidth={1.8}
+          />
+        )}
         <input
           id={inputId}
           type={inputType}
           className={cn(
-            "auth-field-input w-full rounded-xl border border-border bg-page px-3.5 py-2.5 text-sm text-heading outline-none transition-all placeholder:text-muted/70 focus:border-primary focus:bg-surface focus:ring-4 focus:ring-primary/10",
+            "auth-field-input h-11 w-full rounded-xl border border-border bg-page px-3.5 text-sm text-heading outline-none transition-all duration-150 placeholder:text-muted/65 hover:border-border-hover focus:border-primary focus:bg-surface focus:ring-4 focus:ring-primary/15",
             Icon && "pl-10",
             isPassword && "pr-10",
             className,
@@ -40,7 +48,7 @@ export function AuthField({ label, icon: Icon, hint, className, type, id, ...pro
           <button
             type="button"
             onClick={() => setShowPassword((value) => !value)}
-            className="absolute right-2 top-1/2 -translate-y-1/2 cursor-pointer text-muted transition-colors hover:text-heading p-1.5 rounded-md hover:bg-muted/10"
+            className="absolute right-2 top-1/2 -translate-y-1/2 cursor-pointer rounded-lg p-1.5 text-muted transition-colors hover:bg-page hover:text-heading"
             tabIndex={-1}
             aria-label={showPassword ? "Hide password" : "Show password"}
           >

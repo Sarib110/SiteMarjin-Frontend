@@ -1,10 +1,9 @@
 import { useState, type FormEvent } from "react";
 import { Navigate, useNavigate, useSearchParams } from "react-router-dom";
-import { Building2, Lock, Mail } from "lucide-react";
+import { AlertCircle, ArrowRight, Building2, Loader2, Lock, Mail } from "lucide-react";
 import { useAuth } from "../context/AuthContext";
 import { AuthShell } from "../components/auth/AuthShell";
 import { AuthField } from "../components/auth/AuthField";
-import { Button } from "../components/ui/Button";
 import { PageSpinner } from "../components/ui/Spinner";
 import { getWorkspaceSlugFromHost } from "../lib/workspaceHost";
 
@@ -57,25 +56,26 @@ export function LoginPage() {
 
   return (
     <AuthShell
-      title="Sign in"
+      title="Welcome back"
       subtitle={
         hostSlug
-          ? `Continue to ${hostSlug}`
-          : "Sign in to your SiteMargin workspace."
+          ? `Sign in to continue to ${hostSlug}.`
+          : "Enter your workspace credentials to access live project cost controls."
       }
       footer={
         <>
-          Don&apos;t have a workspace?{" "}
-          <a href="/signup" className="font-semibold text-primary hover:underline">
+          Need a dedicated workspace?{" "}
+          <a href="/signup" className="font-semibold text-primary transition-opacity hover:opacity-80">
             Create one
           </a>
         </>
       }
     >
       {error && (
-        <p className="mb-4 rounded-xl border border-danger/20 bg-danger-subtle px-4 py-2.5 text-center text-xs text-danger">
-          {error}
-        </p>
+        <div className="mb-5 flex items-start gap-2.5 rounded-xl border border-danger/25 bg-danger-subtle px-3.5 py-2.5 text-xs text-danger">
+          <AlertCircle className="mt-0.5 h-4 w-4 shrink-0" />
+          <span>{error}</span>
+        </div>
       )}
 
       <form onSubmit={handleSubmit} className="flex flex-col gap-4" noValidate>
@@ -83,7 +83,7 @@ export function LoginPage() {
           <AuthField
             label="Workspace"
             icon={Building2}
-            placeholder="demo"
+            placeholder="e.g. apex"
             value={workspace}
             onChange={(e) => setWorkspace(e.target.value)}
             autoComplete="organization"
@@ -91,7 +91,7 @@ export function LoginPage() {
           />
         )}
         <AuthField
-          label="Email address"
+          label="Work email"
           icon={Mail}
           type="email"
           placeholder="you@company.com"
@@ -110,9 +110,24 @@ export function LoginPage() {
           autoComplete="current-password"
           required
         />
-        <Button type="submit" disabled={submitting} fullWidth className="mt-2 justify-center rounded-xl py-2.5">
-          {submitting ? "Signing in..." : "Sign in"}
-        </Button>
+
+        <button
+          type="submit"
+          disabled={submitting}
+          className="group mt-2 flex h-11 w-full cursor-pointer items-center justify-center gap-2 rounded-xl bg-primary px-5 text-sm font-semibold text-on-primary shadow-sm transition-all duration-150 hover:bg-primary-hover active:scale-[0.99] disabled:cursor-not-allowed disabled:opacity-60"
+        >
+          {submitting ? (
+            <>
+              <Loader2 className="h-4 w-4 animate-spin" />
+              <span>Signing in...</span>
+            </>
+          ) : (
+            <>
+              <span>Sign in to workspace</span>
+              <ArrowRight className="h-4 w-4 transition-transform duration-150 group-hover:translate-x-0.5" />
+            </>
+          )}
+        </button>
       </form>
     </AuthShell>
   );
