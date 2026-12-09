@@ -1,5 +1,5 @@
 import { useState, type FormEvent } from "react";
-import { Navigate, useNavigate, useSearchParams } from "react-router-dom";
+import { Link, Navigate, useNavigate, useSearchParams } from "react-router-dom";
 import { AlertCircle, ArrowRight, Building2, Loader2, Lock, Mail } from "lucide-react";
 import { useAuth } from "../context/AuthContext";
 import { AuthShell } from "../components/auth/AuthShell";
@@ -65,9 +65,9 @@ export function LoginPage() {
       footer={
         <>
           Don&apos;t have a workspace?{" "}
-          <a href="/signup" className="font-medium text-white underline-offset-4 hover:underline">
+          <Link to="/signup" className="font-medium text-white underline-offset-4 hover:underline">
             Create one
-          </a>
+          </Link>
         </>
       }
     >

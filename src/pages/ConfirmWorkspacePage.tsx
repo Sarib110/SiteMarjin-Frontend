@@ -1,8 +1,8 @@
 import { useEffect, useRef, useState } from "react";
+import { Link } from "react-router-dom";
+import { CheckCircle2, XCircle } from "lucide-react";
 import { PageSpinner } from "../components/ui/Spinner";
 import { confirmWorkspaceSignup } from "../api/workspaceSignup";
-import { getApexOrigin, workspaceOrigin } from "../lib/workspaceHost";
-import { CheckCircle2, XCircle } from "lucide-react";
 
 export function ConfirmWorkspacePage() {
   const token = new URLSearchParams(window.location.search).get("token") ?? "";
@@ -26,29 +26,34 @@ export function ConfirmWorkspacePage() {
   }, [token]);
 
   return (
-    <div className="flex min-h-screen items-center justify-center bg-page">
-      <div className="w-full max-w-[440px] rounded-2xl border border-border bg-surface p-10 text-center shadow-xl dark:shadow-none">
+    <div className="flex min-h-screen items-center justify-center bg-[#0B0F12] px-4 text-[#F4F6F9]">
+      <div className="w-full max-w-[400px] rounded-2xl border border-white/10 bg-[#141921] p-8 text-center shadow-2xl">
         {status === "loading" && <PageSpinner />}
 
         {status === "success" && (
           <>
-            <CheckCircle2 className="mx-auto mb-4 h-10 w-10 text-success" />
-            <h1 className="mb-1 text-base font-semibold text-heading">Workspace activated</h1>
-            <p className="mb-6 text-sm text-body">Your workspace is ready. Sign in to get started.</p>
-            <a href={`${workspaceOrigin(slug)}/login`} className="text-sm text-primary hover:underline">
-              Go to sign in
-            </a>
+            <CheckCircle2 className="mx-auto mb-4 h-10 w-10 text-[#A4E638]" />
+            <h1 className="mb-1 text-lg font-semibold text-white">Workspace activated</h1>
+            <p className="mb-6 text-xs text-[#8a94a6]">
+              Your workspace <span className="font-mono font-semibold text-white">{slug}</span> is ready.
+            </p>
+            <Link
+              to={`/login?workspace=${encodeURIComponent(slug)}`}
+              className="inline-flex h-10 items-center justify-center rounded-xl bg-[#A4E638] px-5 text-xs font-semibold text-[#0B0F12] transition-colors hover:bg-[#b5f052]"
+            >
+              Go to sign in →
+            </Link>
           </>
         )}
 
         {status === "error" && (
           <>
-            <XCircle className="mx-auto mb-4 h-10 w-10 text-danger" />
-            <h1 className="mb-1 text-base font-semibold text-heading">Confirmation failed</h1>
-            <p className="mb-6 text-sm text-body">{error}</p>
-            <a href={`${getApexOrigin()}/signup`} className="text-sm text-primary hover:underline">
+            <XCircle className="mx-auto mb-4 h-10 w-10 text-[#f87171]" />
+            <h1 className="mb-1 text-lg font-semibold text-white">Confirmation failed</h1>
+            <p className="mb-6 text-xs text-[#8a94a6]">{error}</p>
+            <Link to="/signup" className="text-xs font-medium text-[#A4E638] hover:underline">
               Try signing up again
-            </a>
+            </Link>
           </>
         )}
       </div>

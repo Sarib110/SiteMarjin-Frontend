@@ -1,13 +1,11 @@
-import { useEffect, useState, type FormEvent } from "react";
-import { Building2, Lock, Mail, MailCheck, User } from "lucide-react";
+import { useState, type FormEvent } from "react";
+import { Link } from "react-router-dom";
+import { AlertCircle, ArrowRight, Building2, Loader2, Lock, Mail, MailCheck, User } from "lucide-react";
 import { requestWorkspaceSignup } from "../api/workspaceSignup";
 import { AuthShell } from "../components/auth/AuthShell";
 import { AuthField } from "../components/auth/AuthField";
-import { Button } from "../components/ui/Button";
-import { getApexOrigin, getWorkspaceSlugFromHost } from "../lib/workspaceHost";
 
 export function SignupPage() {
-  const hostSlug = getWorkspaceSlugFromHost();
   const [companyName, setCompanyName] = useState("");
   const [fullName, setFullName] = useState("");
   const [email, setEmail] = useState("");
@@ -16,10 +14,6 @@ export function SignupPage() {
   const [submitting, setSubmitting] = useState(false);
   const [sentTo, setSentTo] = useState("");
   const [createdSlug, setCreatedSlug] = useState("");
-
-  useEffect(() => {
-    if (hostSlug) window.location.replace(`${getApexOrigin()}/signup`);
-  }, [hostSlug]);
 
   async function handleSubmit(event: FormEvent) {
     event.preventDefault();
@@ -36,29 +30,27 @@ export function SignupPage() {
     }
   }
 
-  if (hostSlug) return null;
-
   if (sentTo) {
     return (
       <AuthShell
         title="Check your email"
         subtitle="We've sent a confirmation link to activate your workspace."
         footer={
-          <a href={`${getApexOrigin()}/login`} className="font-semibold text-primary hover:underline">
+          <Link
+            to={`/login?workspace=${encodeURIComponent(createdSlug)}`}
+            className="font-medium text-white underline-offset-4 hover:underline"
+          >
             Back to sign in
-          </a>
+          </Link>
         }
       >
-        <div className="text-center">
-          <div className="mx-auto mb-4 flex h-12 w-12 items-center justify-center rounded-full bg-primary-subtle text-primary">
+        <div className="py-2 text-center">
+          <div className="mx-auto mb-4 flex h-12 w-12 items-center justify-center rounded-full border border-[#A4E638]/30 bg-[#A4E638]/12 text-[#A4E638]">
             <MailCheck className="h-6 w-6" />
           </div>
-          <p className="text-sm text-body">
-            Sent to <span className="font-medium text-heading">{sentTo}</span>. After you confirm, sign in at{" "}
-            <span className="font-medium text-heading">
-              {createdSlug}.localhost:{window.location.port || "5173"}
-            </span>
-            .
+          <p className="text-xs leading-relaxed text-[#9aa3b2]">
+            Sent to <span className="font-medium text-white">{sentTo}</span>. After you confirm, sign in using workspace{" "}
+            <span className="font-mono font-semibold text-[#A4E638]">{createdSlug}</span>.
           </p>
         </div>
       </AuthShell>
@@ -67,28 +59,29 @@ export function SignupPage() {
 
   return (
     <AuthShell
-      title="Create your workspace"
-      subtitle="Any company name works, as long as no one else is using it."
+      title="Create workspace"
+      subtitle="Provision an isolated cost-control workspace for your company."
       footer={
         <>
           Already have a workspace?{" "}
-          <a href={`${getApexOrigin()}/login`} className="font-semibold text-primary hover:underline">
+          <Link to="/login" className="font-medium text-white underline-offset-4 hover:underline">
             Sign in
-          </a>
+          </Link>
         </>
       }
     >
       {error && (
-        <p className="mb-4 rounded-xl border border-danger/20 bg-danger-subtle px-4 py-2.5 text-center text-xs text-danger">
-          {error}
-        </p>
+        <div className="mb-4 flex items-start gap-2 rounded-xl border border-[#f87171]/30 bg-[#f87171]/10 px-3.5 py-2.5 text-xs text-[#fca5a5]">
+          <AlertCircle className="mt-0.5 h-4 w-4 shrink-0" />
+          <span>{error}</span>
+        </div>
       )}
 
-      <form onSubmit={handleSubmit} className="flex flex-col gap-4" noValidate>
+      <form onSubmit={handleSubmit} className="flex flex-col gap-3" noValidate>
         <AuthField
           label="Company name"
           icon={Building2}
-          placeholder="Acme Builders"
+          placeholder="Apex Build Group"
           value={companyName}
           onChange={(e) => setCompanyName(e.target.value)}
           autoComplete="organization"
@@ -97,14 +90,14 @@ export function SignupPage() {
         <AuthField
           label="Your full name"
           icon={User}
-          placeholder="Ada Admin"
+          placeholder="Alex Morgan"
           value={fullName}
           onChange={(e) => setFullName(e.target.value)}
           autoComplete="name"
           required
         />
         <AuthField
-          label="Email address"
+          label="Work email"
           icon={Mail}
           type="email"
           placeholder="you@company.com"
@@ -123,9 +116,23 @@ export function SignupPage() {
           autoComplete="new-password"
           required
         />
-        <Button type="submit" disabled={submitting} fullWidth className="mt-2 justify-center rounded-xl py-2.5">
-          {submitting ? "Creating..." : "Create workspace"}
-        </Button>
+        <button
+          type="submit"
+          disabled={submitting}
+          className="group mt-1 flex h-10 w-full cursor-pointer items-center justify-between rounded-xl bg-[#A4E638] px-4 text-[13.5px] font-semibold text-[#0B0F12] shadow-[0_6px_20px_rgba(164,230,56,0.2)] transition-all duration-150 hover:bg-[#b5f052] active:scale-[0.99] disabled:cursor-not-allowed disabled:opacity-60"
+        >
+          {submitting ? (
+            <span className="mx-auto inline-flex items-center gap-2">
+              <Loader2 className="h-4 w-4 animate-spin" />
+              <span>Creating workspace...</span>
+            </span>
+          ) : (
+            <>
+              <span>Create Workspace</span>
+              <ArrowRight className="h-4 w-4 transition-transform duration-150 group-hover:translate-x-0.5" />
+            </>
+          )}
+        </button>
       </form>
     </AuthShell>
   );
