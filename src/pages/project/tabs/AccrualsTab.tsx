@@ -240,7 +240,10 @@ export function AccrualsTab({ projectId }: { projectId: string }) {
                 ))}
               </select>
             </div>
-            <CostTypeSelect label="Cost Type" value={costType} onChange={setCostType} required />
+            <div>
+              <label className="mb-1.5 block text-xs font-medium text-muted">Cost Type</label>
+              <CostTypeSelect value={costType} onChange={setCostType} />
+            </div>
           </div>
           <Input
             label="Work Certified / Basis"

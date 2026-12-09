@@ -3,6 +3,8 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { ArrowLeftRight } from "lucide-react";
 import { createBudgetTransfer, listBudgetTransfers } from "../../../api/costControl";
 import { listBudgetLines } from "../../../api/budgetLines";
+import { listCostCodes } from "../../../api/costCodes";
+import { listWbsNodes } from "../../../api/wbsNodes";
 import { useAuth } from "../../../context/AuthContext";
 import { Button } from "../../../components/ui/Button";
 import { Input } from "../../../components/ui/Input";
@@ -34,6 +36,23 @@ export function BudgetTransfersSection({ projectId }: { projectId: string }) {
     queryKey: ["budget-lines", projectId, "all-for-transfer"],
     queryFn: () => listBudgetLines(projectId, 200, 0),
   });
+  const costCodesQuery = useQuery({
+    queryKey: ["cost-codes", "options"],
+    queryFn: () => listCostCodes(200, 0),
+  });
+  const wbsNodesQuery = useQuery({
+    queryKey: ["wbs-nodes", projectId, "options"],
+    queryFn: () => listWbsNodes(projectId, 200, 0),
+  });
+
+  const ccById = new Map((costCodesQuery.data?.items ?? []).map((cc) => [cc.id, cc]));
+  const wbsById = new Map((wbsNodesQuery.data?.items ?? []).map((w) => [w.id, w]));
+
+  const lineLabel = (line: { wbs_node_id: string; cost_code_id: string; cost_type: string }) => {
+    const wbs = wbsById.get(line.wbs_node_id);
+    const cc = ccById.get(line.cost_code_id);
+    return `${wbs?.code ?? "WBS"} · ${cc ? `${cc.code} ${cc.name}` : "Cost Code"} (${line.cost_type})`;
+  };
 
   const transferMutation = useMutation({
     mutationFn: () =>
@@ -128,7 +147,7 @@ export function BudgetTransfersSection({ projectId }: { projectId: string }) {
               <option value="">Select source line...</option>
               {lines.map((line) => (
                 <option key={line.id} value={line.id}>
-                  {line.wbs_code} · {line.cost_code_code} {line.cost_code_name} — Avail: {formatCurrency(line.current_amount)}
+                  {lineLabel(line)} — Avail: {formatCurrency(line.current_amount)}
                 </option>
               ))}
             </select>
@@ -139,7 +158,7 @@ export function BudgetTransfersSection({ projectId }: { projectId: string }) {
               <option value="">Select destination line...</option>
               {lines.map((line) => (
                 <option key={line.id} value={line.id}>
-                  {line.wbs_code} · {line.cost_code_code} {line.cost_code_name} ({formatCurrency(line.current_amount)})
+                  {lineLabel(line)} ({formatCurrency(line.current_amount)})
                 </option>
               ))}
             </select>
