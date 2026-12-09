@@ -56,17 +56,13 @@ export function LoginPage() {
 
   return (
     <AuthShell
-      title="Welcome back"
-      subtitle={
-        hostSlug
-          ? `Sign in to continue to ${hostSlug}.`
-          : "Enter your workspace credentials to access live project cost controls."
-      }
+      title="Sign in"
+      subtitle={hostSlug ? `Continue to ${hostSlug}` : "Access your workspace."}
       footer={
         <>
-          Need a dedicated workspace?{" "}
+          New to SiteMargin?{" "}
           <a href="/signup" className="font-semibold text-primary transition-opacity hover:opacity-80">
-            Create one
+            Create workspace
           </a>
         </>
       }

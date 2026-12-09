@@ -19,6 +19,7 @@ import { cn, initials } from "../../lib/utils";
 import { useAuth } from "../../context/AuthContext";
 import { useTheme } from "../../context/ThemeContext";
 import { ChangePasswordModal } from "../ChangePasswordModal";
+import { SiteMarginLogo } from "../BrandLogo";
 
 const navItems = [
   { to: "/", icon: LayoutDashboard, label: "Portfolio" },
@@ -61,16 +62,8 @@ export function Sidebar({ collapsed, onToggle }: SidebarProps) {
       <div className="flex h-16 shrink-0 items-center justify-between border-b border-border px-4">
         {!collapsed ? (
           <div className="flex min-w-0 items-center gap-2.5">
-            <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-primary/15 border border-primary/30 text-primary">
-              <svg viewBox="0 0 24 24" fill="none" className="h-4 w-4" aria-hidden="true">
-                <path
-                  d="M4 17V7l5 5 5-5v10M18 7v10"
-                  stroke="currentColor"
-                  strokeWidth="2.2"
-                  strokeLinecap="round"
-                  strokeLinejoin="round"
-                />
-              </svg>
+            <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg border border-border bg-page text-heading">
+              <SiteMarginLogo className="h-5 w-5" />
             </div>
             <div className="min-w-0">
               <div className="truncate text-[14px] font-semibold tracking-tight text-heading leading-tight">
@@ -84,16 +77,8 @@ export function Sidebar({ collapsed, onToggle }: SidebarProps) {
             </div>
           </div>
         ) : (
-          <div className="mx-auto flex h-8 w-8 items-center justify-center rounded-lg bg-primary/15 border border-primary/30 text-primary">
-            <svg viewBox="0 0 24 24" fill="none" className="h-4 w-4" aria-hidden="true">
-              <path
-                d="M4 17V7l5 5 5-5v10M18 7v10"
-                stroke="currentColor"
-                strokeWidth="2.2"
-                strokeLinecap="round"
-                strokeLinejoin="round"
-              />
-            </svg>
+          <div className="mx-auto flex h-8 w-8 items-center justify-center rounded-lg border border-border bg-page text-heading">
+            <SiteMarginLogo className="h-5 w-5" />
           </div>
         )}
 
