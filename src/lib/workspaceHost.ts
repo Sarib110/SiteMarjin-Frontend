@@ -1,4 +1,4 @@
-const RESERVED = new Set(["www", "app", "api", "admin"]);
+const RESERVED = new Set(["www", "app", "api", "admin", "sitemargin"]);
 
 export function getHostname(): string {
   return window.location.hostname;
