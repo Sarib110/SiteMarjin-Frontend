@@ -13,9 +13,10 @@ import { Badge } from "../components/ui/Badge";
 import { EmptyState } from "../components/ui/EmptyState";
 import { PageSpinner } from "../components/ui/Spinner";
 import { Table, Th, Td, Tr } from "../components/ui/Table";
+import { AgentPoliciesPanel } from "../components/settings/AgentPoliciesPanel";
 import { cn } from "../lib/utils";
 
-type SettingsTab = "users" | "roles";
+type SettingsTab = "users" | "roles" | "agent";
 
 const PERMISSION_LABELS: Record<Permission, string> = {
   "project.create": "Create projects",
@@ -201,6 +202,20 @@ export function SettingsPage() {
             Roles
           </button>
         )}
+        {canManageRoles && (
+          <button
+            type="button"
+            onClick={() => setTab("agent")}
+            className={cn(
+              "cursor-pointer border-b-2 pb-2.5 text-sm font-medium transition-colors",
+              tab === "agent"
+                ? "border-primary text-heading"
+                : "border-transparent text-muted hover:text-heading",
+            )}
+          >
+            AI Agent
+          </button>
+        )}
       </div>
 
       {tab === "users" && canManageUsers && (
@@ -300,6 +315,12 @@ export function SettingsPage() {
               </tbody>
             </Table>
           )}
+        </div>
+      )}
+
+      {tab === "agent" && canManageRoles && (
+        <div className="settings-panel">
+          <AgentPoliciesPanel roles={roleItems} />
         </div>
       )}
 
