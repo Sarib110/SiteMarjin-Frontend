@@ -66,7 +66,7 @@ export function AgentPoliciesPanel({ roles }: AgentPoliciesPanelProps) {
   }, [catalog.data]);
 
   if (roles.length === 0) {
-    return <EmptyState message="Create a role first to configure AI Copilot permissions." />;
+    return <EmptyState message="Create a role first to configure AI permissions." />;
   }
 
   if (catalog.isLoading) {
@@ -108,9 +108,9 @@ export function AgentPoliciesPanel({ roles }: AgentPoliciesPanelProps) {
             <Bot className="h-5 w-5" />
           </div>
           <div>
-            <h3 className="text-base font-semibold text-heading">Role-Based AI Copilot Governance</h3>
+            <h3 className="text-base font-semibold text-heading">AI permissions by role</h3>
             <p className="mt-1 text-sm text-muted">
-              Control exactly which live data each role’s AI Copilot can read and which actions it can execute.
+              Control exactly which live data SiteMargin AI can read for each role and which actions it can execute.
               AI access can never exceed a role’s base RBAC permissions.
             </p>
           </div>
@@ -161,7 +161,7 @@ export function AgentPoliciesPanel({ roles }: AgentPoliciesPanelProps) {
                   </Badge>
                 </div>
                 <p className="mt-0.5 text-xs text-muted">
-                  When enabled, the Copilot shows an Impact &amp; Confirmation card detailing what will change before saving to Postgres.
+                  When enabled, SiteMargin AI shows an Impact &amp; Confirmation card detailing what will change before saving to Postgres.
                 </p>
               </div>
             </div>

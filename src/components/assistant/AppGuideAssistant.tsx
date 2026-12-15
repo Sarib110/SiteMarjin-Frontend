@@ -13,6 +13,7 @@ import {
   Maximize2,
   Minimize2,
   SlidersHorizontal,
+  Sparkles,
   SquarePen,
   TrendingUp,
   Users,
@@ -35,6 +36,8 @@ interface ChatMessage {
   id: number;
   role: MessageRole;
   content: string;
+  /** Shorter text shown in the bubble when it differs from what is sent (suggestion chips). */
+  display?: string;
   toolsUsed?: string[];
   pendingAction?: PendingAction;
   actionState?: "pending" | "executing" | "confirmed" | "cancelled";
@@ -240,29 +243,17 @@ function MessageContent({ content }: { content: string }) {
   );
 }
 
-/* ─── Brand mark ─── */
+/* ─── AI mark ─── */
 
-function CopilotMark({ size = "h-7 w-7" }: { size?: string }) {
+function AiMark({ size = "h-7 w-7" }: { size?: string }) {
   return (
     <span
       className={cn(
-        "flex shrink-0 items-center justify-center rounded-lg bg-[var(--copilot-mark-bg)] text-[var(--copilot-mark-fg)]",
+        "flex shrink-0 items-center justify-center rounded-lg bg-[var(--ai-mark-bg)] text-[var(--ai-mark-fg)]",
         size,
       )}
     >
-      <svg
-        viewBox="0 0 24 24"
-        fill="none"
-        stroke="currentColor"
-        strokeWidth={2.6}
-        strokeLinecap="round"
-        strokeLinejoin="round"
-        className="h-[52%] w-[52%]"
-        aria-hidden="true"
-      >
-        <path d="M4 18 12 6l8 12" />
-        <path d="M8 18h8" />
-      </svg>
+      <Sparkles className="h-[56%] w-[56%]" strokeWidth={2} fill="currentColor" fillOpacity={0.18} aria-hidden="true" />
     </span>
   );
 }
@@ -348,7 +339,7 @@ function ActionCard({
   );
 }
 
-/* ─── Copilot panel ─── */
+/* ─── SiteMargin AI panel ─── */
 
 export function AppGuideAssistant() {
   const location = useLocation();
@@ -454,11 +445,11 @@ export function AppGuideAssistant() {
     el.style.height = `${Math.min(el.scrollHeight, 160)}px`;
   }, [input, open]);
 
-  async function askCopilot(question: string) {
+  async function askAi(question: string, display?: string) {
     const trimmed = question.trim();
     if (!trimmed || isPending) return;
 
-    const userMessage: ChatMessage = { id: messageIdRef.current++, role: "user", content: trimmed };
+    const userMessage: ChatMessage = { id: messageIdRef.current++, role: "user", content: trimmed, display };
     const nextMessages = [...messages, userMessage];
     setMessages(nextMessages);
     setInput("");
@@ -493,7 +484,7 @@ export function AppGuideAssistant() {
         {
           id: messageIdRef.current++,
           role: "assistant",
-          content: err instanceof Error ? err.message : "Unable to reach SiteMargin Copilot right now.",
+          content: err instanceof Error ? err.message : "Unable to reach SiteMargin AI right now.",
         },
       ]);
     } finally {
@@ -549,7 +540,7 @@ export function AppGuideAssistant() {
 
   function handleSubmit(event: FormEvent) {
     event.preventDefault();
-    askCopilot(input);
+    askAi(input);
   }
 
   const accessNote = myCaps.data
@@ -564,10 +555,10 @@ export function AppGuideAssistant() {
         type="button"
         onClick={() => setOpen(true)}
         className="fixed bottom-5 right-5 z-40 flex h-11 cursor-pointer items-center gap-2.5 rounded-full border border-border bg-surface pl-2 pr-4 text-[13.5px] font-semibold text-heading shadow-md transition-all hover:-translate-y-0.5 hover:border-border-hover hover:shadow-lg active:scale-[0.98]"
-        aria-label="Open SiteMargin Copilot"
+        aria-label="Open SiteMargin AI"
       >
-        <CopilotMark size="h-7 w-7" />
-        Copilot
+        <AiMark size="h-7 w-7" />
+        Ask AI
       </button>
     );
   }
@@ -580,13 +571,13 @@ export function AppGuideAssistant() {
       )}
     >
       <section
-        aria-label="SiteMargin Copilot"
+        aria-label="SiteMargin AI"
         className="flex min-h-0 w-full flex-col overflow-hidden rounded-2xl border border-border bg-surface text-heading shadow-md"
       >
         {/* Header */}
         <header className="flex h-14 shrink-0 items-center gap-2.5 border-b border-border pl-4 pr-2.5">
-          <CopilotMark />
-          <h2 className="flex-1 text-[15px] font-semibold">Copilot</h2>
+          <AiMark />
+          <h2 className="flex-1 text-[15px] font-semibold">SiteMargin AI</h2>
           {canManageRoles && (
             <button
               type="button"
@@ -594,8 +585,8 @@ export function AppGuideAssistant() {
                 setOpen(false);
                 navigate("/settings");
               }}
-              title="Copilot permissions"
-              aria-label="Copilot permissions"
+              title="AI permissions"
+              aria-label="AI permissions"
               className={iconButton}
             >
               <SlidersHorizontal className="h-[17px] w-[17px]" />
@@ -619,7 +610,7 @@ export function AppGuideAssistant() {
             type="button"
             onClick={() => setOpen(false)}
             title="Close (Esc)"
-            aria-label="Close Copilot"
+            aria-label="Close SiteMargin AI"
             className={iconButton}
           >
             <X className="h-[17px] w-[17px]" />
@@ -643,7 +634,7 @@ export function AppGuideAssistant() {
                   <button
                     key={s.label}
                     type="button"
-                    onClick={() => askCopilot(s.prompt)}
+                    onClick={() => askAi(s.prompt, s.label)}
                     className="flex w-full cursor-pointer items-center gap-3 rounded-xl border border-border bg-surface px-3.5 py-3 text-left text-[14px] text-heading transition-colors hover:border-border-hover hover:bg-page"
                   >
                     <Icon className="h-[17px] w-[17px] shrink-0 text-primary" strokeWidth={2} />
@@ -658,9 +649,9 @@ export function AppGuideAssistant() {
                 message.role === "user" ? (
                   <div
                     key={message.id}
-                    className="max-w-[85%] self-end whitespace-pre-wrap break-words rounded-2xl bg-[var(--copilot-bubble)] px-3.5 py-2.5 text-[14px] leading-normal text-heading"
+                    className="max-w-[85%] self-end whitespace-pre-wrap break-words rounded-2xl bg-[var(--ai-bubble)] px-3.5 py-2.5 text-[14px] leading-normal text-heading"
                   >
-                    {message.content}
+                    {message.display ?? message.content}
                   </div>
                 ) : (
                   <div key={message.id} className="flex flex-col gap-2.5">
@@ -716,11 +707,11 @@ export function AppGuideAssistant() {
             onSubmit={handleSubmit}
             className="rounded-2xl border border-border bg-surface px-3.5 pb-2.5 pt-2.5 shadow-sm transition-colors focus-within:border-border-hover"
           >
-            <label htmlFor="copilot-input" className="sr-only">
-              Message Copilot
+            <label htmlFor="ai-input" className="sr-only">
+              Message SiteMargin AI
             </label>
             <textarea
-              id="copilot-input"
+              id="ai-input"
               ref={textareaRef}
               value={input}
               disabled={isPending}
@@ -728,17 +719,17 @@ export function AppGuideAssistant() {
               onKeyDown={(event) => {
                 if (event.key === "Enter" && !event.shiftKey) {
                   event.preventDefault();
-                  askCopilot(input);
+                  askAi(input);
                 }
               }}
               rows={messages.length === 0 ? 2 : 1}
-              placeholder={messages.length === 0 ? "Ask Copilot…" : "Ask a follow-up…"}
+              placeholder={messages.length === 0 ? "Ask anything…" : "Ask a follow-up…"}
               className="custom-scrollbar block max-h-40 w-full resize-none border-0 bg-transparent text-[14.5px] leading-normal text-heading outline-none placeholder:text-muted disabled:opacity-60"
             />
             <div className="mt-2 flex items-center gap-2">
               <span
                 className="inline-flex h-7 max-w-[70%] items-center truncate rounded-full bg-page px-2.5 text-[12.5px] font-medium text-body"
-                title={activeProjectId ? "Copilot is looking at this project" : "Copilot is looking at all projects"}
+                title={activeProjectId ? "Answers are based on this project" : "Answers are based on all projects"}
               >
                 <span className="truncate">{scopeLabel}</span>
               </span>
