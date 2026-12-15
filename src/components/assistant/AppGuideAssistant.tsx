@@ -4,18 +4,16 @@ import { useQuery, useQueryClient } from "@tanstack/react-query";
 import {
   AlertTriangle,
   ArrowUp,
+  BarChart3,
   Check,
   CheckCircle2,
   Copy,
-  Database,
   FileText,
   Loader2,
   Maximize2,
   Minimize2,
-  RotateCcw,
-  ShieldCheck,
   SlidersHorizontal,
-  Sparkles,
+  SquarePen,
   TrendingUp,
   Users,
   X,
@@ -27,6 +25,7 @@ import {
   type AssistantMessagePayload,
   type PendingAction,
 } from "../../api/assistant";
+import { getProject } from "../../api/projects";
 import { useAuth } from "../../context/AuthContext";
 import { cn } from "../../lib/utils";
 
@@ -41,17 +40,18 @@ interface ChatMessage {
   actionState?: "pending" | "executing" | "confirmed" | "cancelled";
 }
 
-interface QuickCard {
+interface Suggestion {
   icon: typeof FileText;
-  title: string;
-  subtitle: string;
+  label: string;
   prompt: string;
-  accent: string;
 }
 
 const UUID_RE = /\/projects\/([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12})/;
 
-/* ─── Rich Markdown Renderer (Headings, Financial Tables, Lists, Inline Code) ─── */
+const iconButton =
+  "flex h-8 w-8 cursor-pointer items-center justify-center rounded-lg text-muted transition-colors hover:bg-page hover:text-heading";
+
+/* ─── Markdown rendering ─── */
 
 function renderInlineMarkdown(text: string): ReactNode[] {
   return text.split(/(\*\*[^*]+\*\*|`[^`]+`)/g).map((part, index) => {
@@ -64,10 +64,7 @@ function renderInlineMarkdown(text: string): ReactNode[] {
     }
     if (part.startsWith("`") && part.endsWith("`")) {
       return (
-        <code
-          key={`${index}-c`}
-          className="rounded-md border border-border/70 bg-page px-1.5 py-0.5 font-mono text-[11.5px] text-heading"
-        >
+        <code key={`${index}-c`} className="rounded-md bg-page px-1.5 py-0.5 font-mono text-[12.5px] text-heading">
           {part.slice(1, -1)}
         </code>
       );
@@ -95,8 +92,7 @@ function parseMarkdownBlocks(content: string): MdBlock[] {
 
   let i = 0;
   while (i < lines.length) {
-    const raw = lines[i];
-    const line = raw.trim();
+    const line = lines[i].trim();
 
     if (!line || /^---+$/.test(line)) {
       flushParagraph();
@@ -104,7 +100,6 @@ function parseMarkdownBlocks(content: string): MdBlock[] {
       continue;
     }
 
-    // Markdown table detection
     if (line.includes("|") && i + 1 < lines.length && /^\|?[\s:-]+\|[\s|:-]+\|?$/.test(lines[i + 1].trim())) {
       flushParagraph();
       const splitRow = (r: string) =>
@@ -125,7 +120,6 @@ function parseMarkdownBlocks(content: string): MdBlock[] {
       continue;
     }
 
-    // Headings (#, ##, ###)
     const headingMatch = line.match(/^#{1,4}\s+(.+)$/);
     if (headingMatch) {
       flushParagraph();
@@ -134,7 +128,6 @@ function parseMarkdownBlocks(content: string): MdBlock[] {
       continue;
     }
 
-    // Bullet / numbered lists
     const listMatch = line.match(/^(?:[-*•]|\d+\.)\s+(.+)$/);
     if (listMatch) {
       flushParagraph();
@@ -156,24 +149,82 @@ function parseMarkdownBlocks(content: string): MdBlock[] {
   return blocks;
 }
 
+const NUMERIC_CELL = /^[−+(-]?\s*[$€£]?\s*[−-]?[\d,.]+\s*(%|[kKmMbB])?\)?$/;
+
+function stripMarkup(cell: string) {
+  return cell.replace(/\*\*|`/g, "").trim();
+}
+
+function isNegative(cell: string) {
+  return /^[−(-]/.test(stripMarkup(cell)) || /^\$\s*[−-]/.test(stripMarkup(cell));
+}
+
+function MarkdownTable({ headers, rows }: { headers: string[]; rows: string[][] }) {
+  const numericColumns = headers.map((_, col) => {
+    const cells = rows.map((r) => stripMarkup(r[col] ?? "")).filter(Boolean);
+    return cells.length > 0 && cells.every((c) => NUMERIC_CELL.test(c));
+  });
+
+  return (
+    <div className="overflow-x-auto rounded-[10px] border border-border">
+      <table className="w-full border-collapse text-left text-[13px] tabular-nums">
+        <thead>
+          <tr className="bg-page">
+            {headers.map((h, hi) => (
+              <th
+                key={hi}
+                scope="col"
+                className={cn(
+                  "whitespace-nowrap border-b border-border px-3 py-2 text-[12px] font-medium text-muted",
+                  numericColumns[hi] && "text-right",
+                )}
+              >
+                {renderInlineMarkdown(h)}
+              </th>
+            ))}
+          </tr>
+        </thead>
+        <tbody>
+          {rows.map((row, ri) => (
+            <tr key={ri} className="border-b border-border last:border-0">
+              {row.map((cell, ci) => (
+                <td
+                  key={ci}
+                  className={cn(
+                    "whitespace-nowrap px-3 py-2 text-heading",
+                    numericColumns[ci] && "text-right",
+                    numericColumns[ci] && isNegative(cell) && "font-medium text-danger",
+                  )}
+                >
+                  {renderInlineMarkdown(cell)}
+                </td>
+              ))}
+            </tr>
+          ))}
+        </tbody>
+      </table>
+    </div>
+  );
+}
+
 function MessageContent({ content }: { content: string }) {
   const blocks = useMemo(() => parseMarkdownBlocks(content), [content]);
 
   return (
-    <div className="space-y-2.5 text-[13.5px] leading-[1.6] text-body tabular-nums">
+    <div className="space-y-3 text-[14px] leading-[1.6] text-heading/90">
       {blocks.map((block, index) => {
         if (block.type === "heading") {
           return (
-            <h4 key={index} className="pt-1 text-[13px] font-semibold tracking-tight text-heading">
+            <h4 key={index} className="pt-1 text-[14px] font-semibold text-heading">
               {renderInlineMarkdown(block.text)}
             </h4>
           );
         }
         if (block.type === "list") {
           return (
-            <ul key={index} className="space-y-1.5 pl-4">
+            <ul key={index} className="space-y-1 pl-5">
               {block.items.map((item, idx) => (
-                <li key={`${index}-${idx}`} className="list-disc marker:text-primary/70">
+                <li key={`${index}-${idx}`} className="list-disc marker:text-muted">
                   {renderInlineMarkdown(item)}
                 </li>
               ))}
@@ -181,32 +232,7 @@ function MessageContent({ content }: { content: string }) {
           );
         }
         if (block.type === "table") {
-          return (
-            <div key={index} className="my-2 overflow-x-auto rounded-xl border border-border bg-page/60">
-              <table className="w-full border-collapse text-left text-xs">
-                <thead>
-                  <tr className="border-b border-border bg-surface/80 text-[11px] font-semibold uppercase tracking-wider text-muted">
-                    {block.headers.map((h, hi) => (
-                      <th key={hi} className="whitespace-nowrap px-3 py-2">
-                        {renderInlineMarkdown(h)}
-                      </th>
-                    ))}
-                  </tr>
-                </thead>
-                <tbody className="divide-y divide-border/60">
-                  {block.rows.map((row, ri) => (
-                    <tr key={ri} className="hover:bg-surface/40">
-                      {row.map((cell, ci) => (
-                        <td key={ci} className="whitespace-nowrap px-3 py-2 text-body">
-                          {renderInlineMarkdown(cell)}
-                        </td>
-                      ))}
-                    </tr>
-                  ))}
-                </tbody>
-              </table>
-            </div>
-          );
+          return <MarkdownTable key={index} headers={block.headers} rows={block.rows} />;
         }
         return <p key={index}>{renderInlineMarkdown(block.text)}</p>;
       })}
@@ -214,27 +240,121 @@ function MessageContent({ content }: { content: string }) {
   );
 }
 
-/* ─── Geometric SiteMargin Copilot Emblem ─── */
+/* ─── Brand mark ─── */
 
-function CopilotMark({ className = "h-5 w-5" }: { className?: string }) {
+function CopilotMark({ size = "h-7 w-7" }: { size?: string }) {
   return (
-    <svg viewBox="0 0 32 32" fill="none" className={className} aria-hidden="true">
-      <rect x="5" y="5" width="22" height="5" rx="1.8" fill="currentColor" />
-      <rect x="5" y="5" width="5" height="13" rx="1.8" fill="currentColor" />
-      <rect x="5" y="13.5" width="22" height="5" rx="1.8" fill="currentColor" opacity="0.88" />
-      <rect x="22" y="13.5" width="5" height="13.5" rx="1.8" fill="currentColor" opacity="0.88" />
-      <rect x="5" y="22" width="22" height="5" rx="1.8" fill="currentColor" opacity="0.88" />
-    </svg>
+    <span
+      className={cn(
+        "flex shrink-0 items-center justify-center rounded-lg bg-[var(--copilot-mark-bg)] text-[var(--copilot-mark-fg)]",
+        size,
+      )}
+    >
+      <svg
+        viewBox="0 0 24 24"
+        fill="none"
+        stroke="currentColor"
+        strokeWidth={2.6}
+        strokeLinecap="round"
+        strokeLinejoin="round"
+        className="h-[52%] w-[52%]"
+        aria-hidden="true"
+      >
+        <path d="M4 18 12 6l8 12" />
+        <path d="M8 18h8" />
+      </svg>
+    </span>
   );
 }
 
-/* ─── Main Copilot Component ─── */
+/* ─── Change confirmation card ─── */
+
+function ActionCard({
+  action,
+  state,
+  onConfirm,
+  onCancel,
+}: {
+  action: PendingAction;
+  state: ChatMessage["actionState"];
+  onConfirm: () => void;
+  onCancel: () => void;
+}) {
+  const destructive = action.severity === "destructive";
+  const executing = state === "executing";
+
+  return (
+    <section aria-label={action.title} className="overflow-hidden rounded-xl border border-border bg-surface">
+      <div className="flex items-start justify-between gap-3 border-b border-border px-3.5 py-3">
+        <div className="min-w-0">
+          <div className="text-[14px] font-semibold text-heading">{action.title}</div>
+          {action.impact_summary && (
+            <p className="mt-0.5 text-[12.5px] leading-snug text-muted">{action.impact_summary}</p>
+          )}
+        </div>
+        {destructive && (
+          <span className="inline-flex shrink-0 items-center gap-1 rounded-full bg-danger-subtle px-2 py-0.5 text-[11.5px] font-medium text-danger">
+            <AlertTriangle className="h-3 w-3" />
+            Can't be undone
+          </span>
+        )}
+      </div>
+
+      {action.fields.length > 0 && (
+        <dl className="space-y-2 px-3.5 py-3 text-[13.5px] tabular-nums">
+          {action.fields.map((field, idx) => (
+            <div key={idx} className="flex items-baseline justify-between gap-4">
+              <dt className="shrink-0 text-muted">{field.label}</dt>
+              <dd className="text-right font-medium text-heading">{field.value}</dd>
+            </div>
+          ))}
+        </dl>
+      )}
+
+      <div className="px-3.5 pb-3.5">
+        {state === "confirmed" ? (
+          <p className="flex items-center gap-1.5 pt-1 text-[13px] font-medium text-success">
+            <CheckCircle2 className="h-4 w-4" />
+            Done. The change has been saved.
+          </p>
+        ) : state === "cancelled" ? (
+          <p className="pt-1 text-[13px] text-muted">Cancelled. Nothing was changed.</p>
+        ) : (
+          <div className="flex gap-2">
+            <button
+              type="button"
+              disabled={executing}
+              onClick={onCancel}
+              className="h-9 flex-1 cursor-pointer rounded-[9px] border border-border bg-surface text-[13.5px] font-medium text-heading transition-colors hover:bg-page disabled:cursor-not-allowed disabled:opacity-50"
+            >
+              Cancel
+            </button>
+            <button
+              type="button"
+              disabled={executing}
+              onClick={onConfirm}
+              className={cn(
+                "inline-flex h-9 flex-[2] cursor-pointer items-center justify-center gap-1.5 rounded-[9px] text-[13.5px] font-medium transition-opacity hover:opacity-90 disabled:cursor-not-allowed disabled:opacity-60",
+                destructive ? "bg-danger text-white" : "bg-dark text-inverse",
+              )}
+            >
+              {executing && <Loader2 className="h-4 w-4 animate-spin" />}
+              {executing ? "Saving…" : "Confirm"}
+            </button>
+          </div>
+        )}
+      </div>
+    </section>
+  );
+}
+
+/* ─── Copilot panel ─── */
 
 export function AppGuideAssistant() {
   const location = useLocation();
   const navigate = useNavigate();
   const queryClient = useQueryClient();
-  const { hasPermission } = useAuth();
+  const { user, hasPermission } = useAuth();
   const canManageRoles = hasPermission("role.manage");
 
   const [open, setOpen] = useState(false);
@@ -259,53 +379,50 @@ export function AppGuideAssistant() {
     staleTime: 30_000,
   });
 
-  const quickCards: QuickCard[] = useMemo(() => {
+  const activeProject = useQuery({
+    queryKey: ["projects", activeProjectId],
+    queryFn: () => getProject(activeProjectId as string),
+    enabled: open && Boolean(activeProjectId),
+  });
+
+  const firstName = user?.full_name?.trim().split(/\s+/)[0];
+  const scopeLabel = activeProjectId ? (activeProject.data?.name ?? "This project") : "All projects";
+
+  const suggestions: Suggestion[] = useMemo(() => {
     if (activeProjectId) {
       return [
         {
-          icon: FileText,
-          title: "Draft MCR Executive Brief",
-          subtitle: "Boardroom summary with live EAC, VAC & gross margin",
-          prompt: "Draft a concise Monthly Cost Report (MCR) executive summary for this project with key KPIs and risks.",
-          accent: "text-primary bg-primary/12 border-primary/25",
+          icon: BarChart3,
+          label: "Which cost codes are over budget?",
+          prompt: "Which cost codes on this project are over budget? Show budget, committed and variance in a table.",
         },
         {
-          icon: AlertTriangle,
-          title: "Audit WBS Overruns & Risks",
-          subtitle: "Identify negative VAC packages and cost drift",
-          prompt: "Audit this project for WBS cost overruns, commitment variances, and margin risks in a compact table.",
-          accent: "text-amber-400 bg-amber-500/12 border-amber-500/25",
+          icon: FileText,
+          label: "Summarise this month's cost report",
+          prompt: "Draft a concise Monthly Cost Report (MCR) executive summary for this project with key KPIs and risks.",
         },
         {
           icon: TrendingUp,
-          title: "Pending VOs & Accrual Impact",
-          subtitle: "Analyze unbilled WIP and pending revenue upside",
+          label: "Pending variations and accruals",
           prompt: "Summarize active WIP accruals and pending Client Variations on this project, and explain their margin impact.",
-          accent: "text-emerald-400 bg-emerald-500/12 border-emerald-500/25",
         },
       ];
     }
     return [
       {
         icon: AlertTriangle,
-        title: "Portfolio Risk Audit",
-        subtitle: "Flag at-risk jobs and forecast variance drivers",
+        label: "Which projects are at risk?",
         prompt: "Analyze my portfolio risks, rank projects by VAC, and highlight any at-risk projects in a clean table.",
-        accent: "text-amber-400 bg-amber-500/12 border-amber-500/25",
       },
       {
         icon: TrendingUp,
-        title: "Executive Portfolio Briefing",
-        subtitle: "Rollup of budget, committed, actuals & EAC",
+        label: "Portfolio budget vs forecast",
         prompt: "Give me an executive portfolio briefing summarizing total budget, commitments, actuals, EAC, and VAC.",
-        accent: "text-primary bg-primary/12 border-primary/25",
       },
       {
         icon: Users,
-        title: "Team & Employee Directory",
-        subtitle: "Inspect active staff, trades, and hourly rates",
+        label: "List active employees and rates",
         prompt: "List the active employees in this workspace with their job titles and hourly rates.",
-        accent: "text-sky-400 bg-sky-500/12 border-sky-500/25",
       },
     ];
   }, [activeProjectId]);
@@ -325,13 +442,17 @@ export function AppGuideAssistant() {
     return () => window.removeEventListener("keydown", onKeyDown);
   }, [open]);
 
-  // Auto-resize composer textarea
+  useEffect(() => {
+    if (open) textareaRef.current?.focus();
+  }, [open]);
+
+  // Grow the composer with its content
   useEffect(() => {
     const el = textareaRef.current;
     if (!el) return;
     el.style.height = "auto";
-    el.style.height = `${Math.min(el.scrollHeight, 120)}px`;
-  }, [input]);
+    el.style.height = `${Math.min(el.scrollHeight, 160)}px`;
+  }, [input, open]);
 
   async function askCopilot(question: string) {
     const trimmed = question.trim();
@@ -391,7 +512,7 @@ export function AppGuideAssistant() {
         {
           id: messageIdRef.current++,
           role: "assistant",
-          content: `**Executed:** ${result.summary}`,
+          content: result.summary,
         },
       ]);
       queryClient.invalidateQueries();
@@ -401,21 +522,16 @@ export function AppGuideAssistant() {
         {
           id: messageIdRef.current++,
           role: "assistant",
-          content: err instanceof Error ? err.message : "Action could not be completed.",
+          content: err instanceof Error ? err.message : "The change could not be saved.",
         },
       ]);
     }
   }
 
-  function handleCancelAction(messageId: number, title: string) {
-    setMessages((current) => [
-      ...current.map((m) => (m.id === messageId ? { ...m, actionState: "cancelled" as const } : m)),
-      {
-        id: messageIdRef.current++,
-        role: "assistant",
-        content: `Cancelled **${title}**. No records were changed.`,
-      },
-    ]);
+  function handleCancelAction(messageId: number) {
+    setMessages((current) =>
+      current.map((m) => (m.id === messageId ? { ...m, actionState: "cancelled" as const } : m)),
+    );
   }
 
   function handleCopy(id: number, text: string) {
@@ -428,6 +544,7 @@ export function AppGuideAssistant() {
   function handleReset() {
     setMessages([]);
     setInput("");
+    textareaRef.current?.focus();
   }
 
   function handleSubmit(event: FormEvent) {
@@ -435,393 +552,212 @@ export function AppGuideAssistant() {
     askCopilot(input);
   }
 
-  const capSummary = myCaps.data
-    ? `${myCaps.data.read_count} Read · ${
-        myCaps.data.write_count > 0 ? `${myCaps.data.write_count} Actions` : "Read-Only"
-      }`
-    : "RBAC Governed";
+  const accessNote = myCaps.data
+    ? myCaps.data.write_count > 0
+      ? "Changes always ask for your confirmation."
+      : "You have read-only access."
+    : null;
+
+  if (!open) {
+    return (
+      <button
+        type="button"
+        onClick={() => setOpen(true)}
+        className="fixed bottom-5 right-5 z-40 flex h-11 cursor-pointer items-center gap-2.5 rounded-full border border-border bg-surface pl-2 pr-4 text-[13.5px] font-semibold text-heading shadow-md transition-all hover:-translate-y-0.5 hover:border-border-hover hover:shadow-lg active:scale-[0.98]"
+        aria-label="Open SiteMargin Copilot"
+      >
+        <CopilotMark size="h-7 w-7" />
+        Copilot
+      </button>
+    );
+  }
 
   return (
-    <>
-      {open && (
-        <section
-          aria-label="SiteMargin Copilot"
-          className={cn(
-            "fixed z-50 flex flex-col overflow-hidden border border-border/90 bg-surface text-body shadow-2xl shadow-black/25 transition-all duration-200 dark:shadow-black/70",
-            expanded
-              ? "bottom-3 right-3 top-3 w-[min(37rem,calc(100vw-1.5rem))] rounded-2xl"
-              : "bottom-20 right-5 h-[min(44rem,calc(100vh-6.5rem))] w-[min(28.5rem,calc(100vw-2rem))] rounded-2xl",
+    <aside
+      className={cn(
+        "fixed inset-0 z-50 flex bg-page/70 p-2 backdrop-blur-sm sm:p-3 lg:static lg:z-auto lg:h-full lg:shrink-0 lg:bg-transparent lg:pl-0 lg:backdrop-blur-none",
+        expanded ? "lg:w-[41rem]" : "lg:w-[28.5rem]",
+      )}
+    >
+      <section
+        aria-label="SiteMargin Copilot"
+        className="flex min-h-0 w-full flex-col overflow-hidden rounded-2xl border border-border bg-surface text-heading shadow-md"
+      >
+        {/* Header */}
+        <header className="flex h-14 shrink-0 items-center gap-2.5 border-b border-border pl-4 pr-2.5">
+          <CopilotMark />
+          <h2 className="flex-1 text-[15px] font-semibold">Copilot</h2>
+          {canManageRoles && (
+            <button
+              type="button"
+              onClick={() => {
+                setOpen(false);
+                navigate("/settings");
+              }}
+              title="Copilot permissions"
+              aria-label="Copilot permissions"
+              className={iconButton}
+            >
+              <SlidersHorizontal className="h-[17px] w-[17px]" />
+            </button>
           )}
-        >
-          {/* Subtle Luminous Top Specular Hairline */}
-          <div className="pointer-events-none absolute inset-x-10 top-0 h-[2px] bg-gradient-to-r from-transparent via-primary/70 to-transparent" />
+          {messages.length > 0 && (
+            <button type="button" onClick={handleReset} title="New chat" aria-label="New chat" className={iconButton}>
+              <SquarePen className="h-[17px] w-[17px]" />
+            </button>
+          )}
+          <button
+            type="button"
+            onClick={() => setExpanded((v) => !v)}
+            title={expanded ? "Make narrower" : "Make wider"}
+            aria-label={expanded ? "Make narrower" : "Make wider"}
+            className={cn(iconButton, "hidden lg:flex")}
+          >
+            {expanded ? <Minimize2 className="h-[17px] w-[17px]" /> : <Maximize2 className="h-[17px] w-[17px]" />}
+          </button>
+          <button
+            type="button"
+            onClick={() => setOpen(false)}
+            title="Close (Esc)"
+            aria-label="Close Copilot"
+            className={iconButton}
+          >
+            <X className="h-[17px] w-[17px]" />
+          </button>
+        </header>
 
-          {/* Executive Header */}
-          <header className="flex items-center justify-between gap-3 border-b border-border/80 bg-surface/95 px-4 py-3.5 backdrop-blur">
-            <div className="flex min-w-0 items-center gap-3">
-              <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl border border-primary/40 bg-primary/12 text-primary shadow-sm">
-                <CopilotMark className="h-5 w-5" />
-              </div>
-              <div className="min-w-0">
-                <div className="flex items-center gap-2">
-                  <h2 className="truncate text-[14.5px] font-semibold tracking-tight text-heading">
-                    SiteMargin Copilot
-                  </h2>
-                  <span className="inline-flex shrink-0 items-center gap-1 rounded-full border border-primary/30 bg-primary/10 px-2 py-0.5 text-[10px] font-semibold text-primary">
-                    <span className="h-1.5 w-1.5 rounded-full bg-primary" />
-                    {activeProjectId ? "Project" : "Portfolio"}
-                  </span>
-                </div>
-                <p className="mt-0.5 flex items-center gap-1.5 text-[11px] font-medium text-muted">
-                  <ShieldCheck className="h-3 w-3 text-primary/80" />
-                  {capSummary}
-                </p>
-              </div>
+        {/* Conversation */}
+        <div className="custom-scrollbar flex min-h-0 flex-1 flex-col overflow-y-auto px-4 py-5">
+          {messages.length === 0 ? (
+            <div className="mt-auto flex flex-col gap-2">
+              <h3 className="text-[22px] font-semibold tracking-tight text-heading">
+                {firstName ? `Hi ${firstName}, how can I help?` : "How can I help?"}
+              </h3>
+              <p className="mb-4 text-[14px] leading-relaxed text-muted">
+                Ask about budgets, commitments, change orders or forecasts.
+                {accessNote && <> {accessNote}</>}
+              </p>
+              {suggestions.map((s) => {
+                const Icon = s.icon;
+                return (
+                  <button
+                    key={s.label}
+                    type="button"
+                    onClick={() => askCopilot(s.prompt)}
+                    className="flex w-full cursor-pointer items-center gap-3 rounded-xl border border-border bg-surface px-3.5 py-3 text-left text-[14px] text-heading transition-colors hover:border-border-hover hover:bg-page"
+                  >
+                    <Icon className="h-[17px] w-[17px] shrink-0 text-primary" strokeWidth={2} />
+                    {s.label}
+                  </button>
+                );
+              })}
             </div>
-
-            <div className="flex shrink-0 items-center gap-1">
-              {canManageRoles && (
-                <button
-                  type="button"
-                  onClick={() => {
-                    setOpen(false);
-                    navigate("/settings");
-                  }}
-                  title="Configure Role AI Permissions in Settings"
-                  className="cursor-pointer rounded-lg p-1.5 text-muted transition-colors hover:bg-page hover:text-heading"
-                  aria-label="AI permissions settings"
-                >
-                  <SlidersHorizontal className="h-4 w-4" />
-                </button>
-              )}
-              <button
-                type="button"
-                onClick={() => setExpanded((v) => !v)}
-                title={expanded ? "Compact view" : "Expand panel"}
-                className="cursor-pointer rounded-lg p-1.5 text-muted transition-colors hover:bg-page hover:text-heading"
-                aria-label={expanded ? "Compact view" : "Expand panel"}
-              >
-                {expanded ? <Minimize2 className="h-4 w-4" /> : <Maximize2 className="h-4 w-4" />}
-              </button>
-              {messages.length > 0 && (
-                <button
-                  type="button"
-                  onClick={handleReset}
-                  title="New conversation"
-                  className="cursor-pointer rounded-lg p-1.5 text-muted transition-colors hover:bg-page hover:text-heading"
-                  aria-label="New conversation"
-                >
-                  <RotateCcw className="h-4 w-4" />
-                </button>
-              )}
-              <button
-                type="button"
-                onClick={() => setOpen(false)}
-                title="Close (Esc)"
-                className="cursor-pointer rounded-lg p-1.5 text-muted transition-colors hover:bg-page hover:text-heading"
-                aria-label="Close copilot"
-              >
-                <X className="h-4 w-4" />
-              </button>
-            </div>
-          </header>
-
-          {/* Body — Empty Welcome Canvas OR Editorial Conversation Stream */}
-          <div className="custom-scrollbar flex-1 overflow-y-auto bg-page/40 px-4 py-5">
-            {messages.length === 0 ? (
-              <div className="flex h-full flex-col justify-between gap-6">
-                <div className="pt-3 text-center">
-                  <div className="relative mx-auto mb-3.5 flex h-12 w-12 items-center justify-center rounded-2xl border border-primary/35 bg-surface text-primary shadow-md">
-                    <Sparkles className="h-5 w-5" />
+          ) : (
+            <div className="flex flex-col gap-5">
+              {messages.map((message) =>
+                message.role === "user" ? (
+                  <div
+                    key={message.id}
+                    className="max-w-[85%] self-end whitespace-pre-wrap break-words rounded-2xl bg-[var(--copilot-bubble)] px-3.5 py-2.5 text-[14px] leading-normal text-heading"
+                  >
+                    {message.content}
                   </div>
-                  <h3 className="text-base font-semibold tracking-tight text-heading">
-                    Live Cost Control Intelligence
-                  </h3>
-                  <p className="mx-auto mt-1.5 max-w-[22rem] text-xs leading-relaxed text-muted">
-                    Ask questions grounded in your live {activeProjectId ? "project" : "portfolio"} data, draft
-                    executive briefs, or request governed actions with confirmation.
-                  </p>
-                </div>
+                ) : (
+                  <div key={message.id} className="flex flex-col gap-2.5">
+                    <MessageContent content={message.content} />
 
-                <div className="space-y-2">
-                  <p className="px-1 text-[10.5px] font-semibold uppercase tracking-wider text-muted">
-                    Quick workflows · {activeProjectId ? "Active Project" : "Workspace"}
-                  </p>
-                  <div className="space-y-2">
-                    {quickCards.map((card) => {
-                      const Icon = card.icon;
-                      return (
-                        <button
-                          key={card.title}
-                          type="button"
-                          onClick={() => askCopilot(card.prompt)}
-                          className="group flex w-full cursor-pointer items-start gap-3 rounded-xl border border-border/80 bg-surface p-3 text-left transition-all hover:border-primary/45 hover:bg-surface/90 hover:shadow-sm"
-                        >
-                          <div
-                            className={cn(
-                              "mt-0.5 flex h-8 w-8 shrink-0 items-center justify-center rounded-lg border",
-                              card.accent,
-                            )}
-                          >
-                            <Icon className="h-4 w-4" />
-                          </div>
-                          <div className="min-w-0 flex-1">
-                            <div className="text-[13px] font-semibold text-heading transition-colors group-hover:text-primary">
-                              {card.title}
-                            </div>
-                            <p className="mt-0.5 text-[11.5px] leading-snug text-muted">{card.subtitle}</p>
-                          </div>
-                        </button>
-                      );
-                    })}
-                  </div>
-                </div>
-              </div>
-            ) : (
-              <div className="space-y-5">
-                {messages.map((message) =>
-                  message.role === "user" ? (
-                    <div key={message.id} className="flex justify-end">
-                      <div className="max-w-[85%] rounded-2xl rounded-tr-sm bg-primary px-3.5 py-2.5 text-[13.5px] font-medium leading-relaxed text-on-primary shadow-sm">
-                        {message.content}
-                      </div>
-                    </div>
-                  ) : (
-                    <div key={message.id} className="space-y-2.5">
-                      {/* Editorial Assistant Turn Header */}
-                      <div className="flex items-center justify-between gap-2">
-                        <div className="flex items-center gap-2">
-                          <div className="flex h-6 w-6 items-center justify-center rounded-lg border border-primary/30 bg-primary/10 text-primary">
-                            <CopilotMark className="h-3.5 w-3.5" />
-                          </div>
-                          <span className="text-xs font-semibold text-heading">Copilot</span>
-                          {message.toolsUsed && message.toolsUsed.length > 0 && (
-                            <span className="inline-flex items-center gap-1 rounded-md border border-border/70 bg-surface px-1.5 py-0.5 font-mono text-[10px] text-muted">
-                              <Database className="h-2.5 w-2.5 text-primary" />
-                              {message.toolsUsed.length} live{" "}
-                              {message.toolsUsed.length === 1 ? "query" : "queries"}
-                            </span>
-                          )}
-                        </div>
-                        <button
-                          type="button"
-                          onClick={() => handleCopy(message.id, message.content)}
-                          className="inline-flex cursor-pointer items-center gap-1 rounded-md px-1.5 py-0.5 text-[11px] text-muted transition-colors hover:bg-surface hover:text-heading"
-                        >
-                          {copiedId === message.id ? (
-                            <>
-                              <Check className="h-3 w-3 text-emerald-400" />
-                              Copied
-                            </>
-                          ) : (
-                            <>
-                              <Copy className="h-3 w-3" />
-                              Copy
-                            </>
-                          )}
-                        </button>
-                      </div>
+                    {message.pendingAction && (
+                      <ActionCard
+                        action={message.pendingAction}
+                        state={message.actionState}
+                        onConfirm={() => handleConfirmAction(message.id, message.pendingAction!)}
+                        onCancel={() => handleCancelAction(message.id)}
+                      />
+                    )}
 
-                      {/* Structured Content Container */}
-                      <div className="rounded-2xl border border-border/80 bg-surface px-4 py-3.5 shadow-sm">
-                        <MessageContent content={message.content} />
-                      </div>
-
-                      {/* Human-in-the-Loop Impact & Confirmation Card */}
-                      {message.pendingAction && (
-                        <div
-                          className={cn(
-                            "overflow-hidden rounded-2xl border bg-surface shadow-md",
-                            message.pendingAction.severity === "destructive"
-                              ? "border-red-500/40"
-                              : "border-amber-500/40",
-                          )}
-                        >
-                          <div
-                            className={cn(
-                              "flex items-center justify-between gap-2 border-b px-4 py-2.5",
-                              message.pendingAction.severity === "destructive"
-                                ? "border-red-500/20 bg-red-500/10"
-                                : "border-amber-500/20 bg-amber-500/10",
-                            )}
-                          >
-                            <div className="flex items-center gap-2">
-                              <AlertTriangle
-                                className={cn(
-                                  "h-4 w-4 shrink-0",
-                                  message.pendingAction.severity === "destructive"
-                                    ? "text-red-400"
-                                    : "text-amber-400",
-                                )}
-                              />
-                              <span className="text-xs font-semibold text-heading">
-                                {message.pendingAction.title}
-                              </span>
-                            </div>
-                            <span
-                              className={cn(
-                                "rounded-full px-2 py-0.5 font-mono text-[10px] font-semibold uppercase",
-                                message.pendingAction.severity === "destructive"
-                                  ? "bg-red-500/20 text-red-300"
-                                  : "bg-amber-500/20 text-amber-300",
-                              )}
-                            >
-                              Approval Required
-                            </span>
-                          </div>
-
-                          <div className="space-y-3 p-4">
-                            <div className="rounded-xl border border-border/70 bg-page/60 px-3 py-2.5 text-xs leading-relaxed text-body">
-                              <span className="font-semibold text-heading">Impact: </span>
-                              {message.pendingAction.impact_summary}
-                            </div>
-
-                            {message.pendingAction.fields.length > 0 && (
-                              <div className="divide-y divide-border/50 rounded-xl border border-border/70 bg-page/40 px-3 text-xs tabular-nums">
-                                {message.pendingAction.fields.map((f, idx) => (
-                                  <div key={idx} className="flex items-center justify-between gap-3 py-2">
-                                    <span className="shrink-0 text-muted">{f.label}</span>
-                                    <span className="text-right font-medium text-heading">{f.value}</span>
-                                  </div>
-                                ))}
-                              </div>
-                            )}
-
-                            <div className="flex items-center gap-2 pt-0.5">
-                              {message.actionState === "confirmed" ? (
-                                <span className="inline-flex items-center gap-1.5 text-xs font-semibold text-emerald-400">
-                                  <CheckCircle2 className="h-4 w-4" />
-                                  Confirmed &amp; applied to workspace
-                                </span>
-                              ) : message.actionState === "cancelled" ? (
-                                <span className="text-xs font-medium text-muted">Action cancelled</span>
-                              ) : (
-                                <>
-                                  <button
-                                    type="button"
-                                    disabled={message.actionState === "executing"}
-                                    onClick={() => handleConfirmAction(message.id, message.pendingAction!)}
-                                    className={cn(
-                                      "inline-flex flex-1 cursor-pointer items-center justify-center gap-1.5 rounded-xl px-3.5 py-2 text-xs font-semibold transition-all disabled:opacity-60",
-                                      message.pendingAction.severity === "destructive"
-                                        ? "bg-red-600 text-white hover:bg-red-500"
-                                        : "bg-primary text-on-primary hover:opacity-95",
-                                    )}
-                                  >
-                                    {message.actionState === "executing" ? (
-                                      <>
-                                        <Loader2 className="h-3.5 w-3.5 animate-spin" />
-                                        Executing...
-                                      </>
-                                    ) : (
-                                      "Confirm & Execute"
-                                    )}
-                                  </button>
-                                  <button
-                                    type="button"
-                                    disabled={message.actionState === "executing"}
-                                    onClick={() => handleCancelAction(message.id, message.pendingAction!.title)}
-                                    className="cursor-pointer rounded-xl border border-border bg-page px-3.5 py-2 text-xs font-medium text-body transition-colors hover:text-heading disabled:opacity-60"
-                                  >
-                                    Cancel
-                                  </button>
-                                </>
-                              )}
-                            </div>
-                          </div>
-                        </div>
+                    <div className="-ml-1.5 flex items-center gap-1">
+                      <button
+                        type="button"
+                        onClick={() => handleCopy(message.id, message.content)}
+                        title="Copy"
+                        aria-label="Copy answer"
+                        className="flex h-7 w-7 cursor-pointer items-center justify-center rounded-md text-muted transition-colors hover:bg-page hover:text-heading"
+                      >
+                        {copiedId === message.id ? (
+                          <Check className="h-[15px] w-[15px] text-success" />
+                        ) : (
+                          <Copy className="h-[15px] w-[15px]" />
+                        )}
+                      </button>
+                      {message.toolsUsed && message.toolsUsed.length > 0 && (
+                        <span className="text-[12px] text-muted">
+                          Checked {message.toolsUsed.length} live {message.toolsUsed.length === 1 ? "source" : "sources"}
+                        </span>
                       )}
                     </div>
-                  ),
-                )}
-
-                {isPending && (
-                  <div className="space-y-2">
-                    <div className="flex items-center gap-2">
-                      <div className="flex h-6 w-6 items-center justify-center rounded-lg border border-primary/30 bg-primary/10 text-primary">
-                        <Loader2 className="h-3.5 w-3.5 animate-spin" />
-                      </div>
-                      <span className="text-xs font-medium text-muted">Querying live workspace data...</span>
-                    </div>
                   </div>
-                )}
-                <div ref={messagesEndRef} />
-              </div>
-            )}
-          </div>
+                ),
+              )}
 
-          {/* Sleek Studio Composer */}
-          <div className="border-t border-border/80 bg-surface px-4 pb-3.5 pt-3">
-            <form
-              onSubmit={handleSubmit}
-              className="flex items-end gap-2 rounded-2xl border border-border bg-page/80 p-1.5 transition-all focus-within:border-primary/60 focus-within:bg-surface focus-within:ring-2 focus-within:ring-primary/15"
-            >
-              <textarea
-                ref={textareaRef}
-                value={input}
-                disabled={isPending}
-                onChange={(event) => setInput(event.target.value)}
-                onKeyDown={(event) => {
-                  if (event.key === "Enter" && !event.shiftKey) {
-                    event.preventDefault();
-                    askCopilot(input);
-                  }
-                }}
-                rows={1}
-                placeholder={
-                  activeProjectId
-                    ? "Ask about this project or request an action..."
-                    : "Ask about portfolio margins, risks, or actions..."
+              {isPending && (
+                <div className="flex items-center gap-2 text-[13.5px] text-muted" role="status">
+                  <Loader2 className="h-4 w-4 animate-spin" />
+                  Looking at your data…
+                </div>
+              )}
+              <div ref={messagesEndRef} />
+            </div>
+          )}
+        </div>
+
+        {/* Composer */}
+        <div className="shrink-0 px-3.5 pb-3.5">
+          <form
+            onSubmit={handleSubmit}
+            className="rounded-2xl border border-border bg-surface px-3.5 pb-2.5 pt-2.5 shadow-sm transition-colors focus-within:border-border-hover"
+          >
+            <label htmlFor="copilot-input" className="sr-only">
+              Message Copilot
+            </label>
+            <textarea
+              id="copilot-input"
+              ref={textareaRef}
+              value={input}
+              disabled={isPending}
+              onChange={(event) => setInput(event.target.value)}
+              onKeyDown={(event) => {
+                if (event.key === "Enter" && !event.shiftKey) {
+                  event.preventDefault();
+                  askCopilot(input);
                 }
-                className="custom-scrollbar max-h-[120px] min-h-[38px] flex-1 resize-none border-0 bg-transparent px-2.5 py-2 text-[13.5px] text-heading outline-none placeholder:text-muted disabled:opacity-60"
-              />
+              }}
+              rows={messages.length === 0 ? 2 : 1}
+              placeholder={messages.length === 0 ? "Ask Copilot…" : "Ask a follow-up…"}
+              className="custom-scrollbar block max-h-40 w-full resize-none border-0 bg-transparent text-[14.5px] leading-normal text-heading outline-none placeholder:text-muted disabled:opacity-60"
+            />
+            <div className="mt-2 flex items-center gap-2">
+              <span
+                className="inline-flex h-7 max-w-[70%] items-center truncate rounded-full bg-page px-2.5 text-[12.5px] font-medium text-body"
+                title={activeProjectId ? "Copilot is looking at this project" : "Copilot is looking at all projects"}
+              >
+                <span className="truncate">{scopeLabel}</span>
+              </span>
               <button
                 type="submit"
                 disabled={!input.trim() || isPending}
-                className="flex h-9 w-9 shrink-0 cursor-pointer items-center justify-center rounded-xl bg-primary text-on-primary shadow-sm transition-all hover:opacity-95 active:scale-95 disabled:cursor-not-allowed disabled:opacity-40"
                 aria-label="Send message"
+                className="ml-auto flex h-8 w-8 shrink-0 cursor-pointer items-center justify-center rounded-full bg-dark text-inverse transition-opacity hover:opacity-90 disabled:cursor-not-allowed disabled:opacity-30"
               >
-                {isPending ? <Loader2 className="h-4 w-4 animate-spin" /> : <ArrowUp className="h-4 w-4 stroke-[2.5]" />}
+                {isPending ? (
+                  <Loader2 className="h-4 w-4 animate-spin" />
+                ) : (
+                  <ArrowUp className="h-4 w-4" strokeWidth={2.4} />
+                )}
               </button>
-            </form>
-            <div className="mt-1.5 flex items-center justify-between px-1 text-[10.5px] text-muted">
-              <span>Grounded in live workspace data</span>
-              <span>Enter to send · Esc to close</span>
             </div>
-          </div>
-        </section>
-      )}
-
-      {/* Sleek Executive Launcher Pill */}
-      {!expanded && (
-        <button
-          type="button"
-          onClick={() => setOpen((value) => !value)}
-          className={cn(
-            "fixed bottom-5 right-5 z-40 flex cursor-pointer items-center gap-2.5 rounded-full border px-4 py-2.5 text-sm font-semibold shadow-lg shadow-black/20 transition-all hover:-translate-y-0.5 active:scale-95 dark:shadow-black/50",
-            open
-              ? "border-border bg-surface text-heading hover:border-primary/50"
-              : "border-primary/40 bg-surface text-heading hover:border-primary hover:shadow-glow",
-          )}
-          aria-label={open ? "Close SiteMargin Copilot" : "Open SiteMargin Copilot"}
-        >
-          {open ? (
-            <>
-              <X className="h-4 w-4 text-muted" />
-              <span>Close</span>
-            </>
-          ) : (
-            <>
-              <span className="relative flex h-2 w-2">
-                <span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-primary opacity-60" />
-                <span className="relative inline-flex h-2 w-2 rounded-full bg-primary" />
-              </span>
-              <Sparkles className="h-4 w-4 text-primary" />
-              <span>Copilot</span>
-            </>
-          )}
-        </button>
-      )}
-    </>
+          </form>
+        </div>
+      </section>
+    </aside>
   );
 }
