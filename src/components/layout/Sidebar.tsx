@@ -22,6 +22,7 @@ import { useAuth } from "../../context/AuthContext";
 import { useTheme } from "../../context/ThemeContext";
 import { ChangePasswordModal } from "../ChangePasswordModal";
 import { SiteMarginLogo } from "../BrandLogo";
+import { DemoCard } from "../subscription/DemoCard";
 import { TrialCard } from "../subscription/TrialCard";
 
 const navItems = [
@@ -139,6 +140,7 @@ export function Sidebar({ collapsed, onToggle }: SidebarProps) {
         ))}
       </nav>
 
+      {!collapsed && <DemoCard />}
       {!collapsed && <TrialCard />}
 
       {/* Account Footer */}

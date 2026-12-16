@@ -4,6 +4,8 @@ import { AlertCircle, ArrowRight, Building2, Loader2, Lock, Mail, MailCheck, Use
 import { requestWorkspaceSignup } from "../api/workspaceSignup";
 import { AuthShell } from "../components/auth/AuthShell";
 import { AuthField } from "../components/auth/AuthField";
+import { DEMO_LINK } from "../lib/demo";
+import { getWorkspaceSlugFromHost } from "../lib/workspaceHost";
 
 export function SignupPage() {
   const [companyName, setCompanyName] = useState("");
@@ -67,6 +69,14 @@ export function SignupPage() {
           <Link to="/login" className="font-medium text-white underline-offset-4 hover:underline">
             Sign in
           </Link>
+          {!getWorkspaceSlugFromHost() && (
+            <p className="mt-1.5">
+              Just looking?{" "}
+              <Link to={DEMO_LINK} className="font-medium text-white underline-offset-4 hover:underline">
+                Explore the demo
+              </Link>
+            </p>
+          )}
         </>
       }
     >
