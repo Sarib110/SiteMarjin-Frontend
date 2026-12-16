@@ -5,9 +5,11 @@ export interface SignupResponse {
   slug: string;
 }
 
+/** The activated workspace, on its free trial, and a session for its administrator. */
 export interface ConfirmResponse {
   name: string;
   slug: string;
+  access_token: string;
 }
 
 export async function requestWorkspaceSignup(

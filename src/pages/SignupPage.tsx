@@ -34,7 +34,7 @@ export function SignupPage() {
     return (
       <AuthShell
         title="Check your email"
-        subtitle="We've sent a confirmation link to activate your workspace."
+        subtitle="We've sent a link to activate your workspace and start your free trial."
         footer={
           <Link
             to={`/login?workspace=${encodeURIComponent(createdSlug)}`}
@@ -49,8 +49,8 @@ export function SignupPage() {
             <MailCheck className="h-6 w-6" />
           </div>
           <p className="text-xs leading-relaxed text-[#9aa3b2]">
-            Sent to <span className="font-medium text-white">{sentTo}</span>. After you confirm, sign in using workspace{" "}
-            <span className="font-mono font-semibold text-[#A4E638]">{createdSlug}</span>.
+            Sent to <span className="font-medium text-white">{sentTo}</span>. Open the link to go straight into
+            workspace <span className="font-mono font-semibold text-[#A4E638]">{createdSlug}</span>.
           </p>
         </div>
       </AuthShell>
@@ -59,8 +59,8 @@ export function SignupPage() {
 
   return (
     <AuthShell
-      title="Create workspace"
-      subtitle="Provision an isolated cost-control workspace for your company."
+      title="Start your free trial"
+      subtitle="Your own cost-control workspace, free to try. No card needed; use your company email."
       footer={
         <>
           Already have a workspace?{" "}
@@ -128,7 +128,7 @@ export function SignupPage() {
             </span>
           ) : (
             <>
-              <span>Create Workspace</span>
+              <span>Start free trial</span>
               <ArrowRight className="h-4 w-4 transition-transform duration-150 group-hover:translate-x-0.5" />
             </>
           )}

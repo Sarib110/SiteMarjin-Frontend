@@ -10,6 +10,7 @@ interface AuthContextValue {
   workspaceSlug: string | null;
   loading: boolean;
   signIn: (workspaceSlug: string, email: string, password: string) => Promise<void>;
+  signInWithToken: (workspaceSlug: string, accessToken: string) => Promise<void>;
   signOut: () => void;
   hasPermission: (permission: Permission) => boolean;
 }
@@ -51,15 +52,24 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     };
   }, []);
 
-  const signIn = useCallback(async (slug: string, email: string, password: string) => {
+  const signInWithToken = useCallback(async (slug: string, accessToken: string) => {
     setWorkspaceSlug(slug);
     setWorkspaceSlugState(slug);
-    const { access_token } = await loginRequest(email, password);
-    setToken(access_token);
+    setToken(accessToken);
     const current = await fetchCurrentUser();
     setUser(current);
     setLoading(false);
   }, []);
+
+  const signIn = useCallback(
+    async (slug: string, email: string, password: string) => {
+      setWorkspaceSlug(slug);
+      setWorkspaceSlugState(slug);
+      const { access_token } = await loginRequest(email, password);
+      await signInWithToken(slug, access_token);
+    },
+    [signInWithToken],
+  );
 
   const signOut = useCallback(() => {
     const hostSlug = getWorkspaceSlugFromHost();
@@ -76,7 +86,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   );
 
   return (
-    <AuthContext.Provider value={{ user, workspaceSlug, loading, signIn, signOut, hasPermission }}>
+    <AuthContext.Provider value={{ user, workspaceSlug, loading, signIn, signInWithToken, signOut, hasPermission }}>
       {children}
     </AuthContext.Provider>
   );

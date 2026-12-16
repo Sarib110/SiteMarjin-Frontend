@@ -1,5 +1,5 @@
 import { BrowserRouter, Routes, Route } from "react-router-dom";
-import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
+import { MutationCache, QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { AuthProvider } from "./context/AuthContext";
 import { ThemeProvider } from "./context/ThemeContext";
 import { ProtectedRoute } from "./components/ProtectedRoute";
@@ -14,8 +14,18 @@ import { EmployeesPage } from "./pages/EmployeesPage";
 import { ProjectsPage } from "./pages/ProjectsPage";
 import { ProjectDetailPage } from "./pages/project/ProjectDetailPage";
 import { SettingsPage } from "./pages/SettingsPage";
+import { PlanPage } from "./pages/PlanPage";
+import { OperatorPage } from "./pages/OperatorPage";
+import { SUBSCRIPTION_QUERY_KEY } from "./hooks/useSubscription";
 
-const queryClient = new QueryClient();
+// Any change can move the plan's meters or find the workspace read-only, so the plan is re-read after each one.
+const queryClient: QueryClient = new QueryClient({
+  mutationCache: new MutationCache({
+    onSettled: () => {
+      void queryClient.invalidateQueries({ queryKey: SUBSCRIPTION_QUERY_KEY });
+    },
+  }),
+});
 
 function App() {
   return (
@@ -41,6 +51,8 @@ function App() {
               <Route path="/projects" element={<ProjectsPage />} />
               <Route path="/projects/:projectId" element={<ProjectDetailPage />} />
               <Route path="/settings" element={<SettingsPage />} />
+              <Route path="/plan" element={<PlanPage />} />
+              <Route path="/operator" element={<OperatorPage />} />
             </Route>
           </Routes>
         </AuthProvider>

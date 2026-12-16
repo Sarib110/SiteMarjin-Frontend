@@ -7,22 +7,15 @@ import { AuthField } from "../components/auth/AuthField";
 import { PageSpinner } from "../components/ui/Spinner";
 import { getWorkspaceSlugFromHost } from "../lib/workspaceHost";
 
-const DEMO_WORKSPACE = "demo";
-const DEMO_EMAIL = "demo@gmail.com";
-const DEMO_PASSWORD = "Demo@123";
-
 export function LoginPage() {
   const { signIn, user, loading } = useAuth();
   const navigate = useNavigate();
   const [searchParams] = useSearchParams();
   const hostSlug = getWorkspaceSlugFromHost();
-  const isDemoPreset = searchParams.get("demo") === "1";
 
-  const [workspace, setWorkspace] = useState(
-    hostSlug ?? searchParams.get("workspace") ?? (isDemoPreset ? DEMO_WORKSPACE : ""),
-  );
-  const [email, setEmail] = useState(isDemoPreset ? DEMO_EMAIL : "");
-  const [password, setPassword] = useState(isDemoPreset ? DEMO_PASSWORD : "");
+  const [workspace, setWorkspace] = useState(hostSlug ?? searchParams.get("workspace") ?? "");
+  const [email, setEmail] = useState("");
+  const [password, setPassword] = useState("");
   const [error, setError] = useState("");
   const [submitting, setSubmitting] = useState(false);
 
@@ -36,6 +29,11 @@ export function LoginPage() {
 
   if (user) {
     return <Navigate to="/" replace />;
+  }
+
+  // Old "try the demo" links now lead to a free trial of one's own.
+  if (searchParams.get("demo") === "1") {
+    return <Navigate to="/signup" replace />;
   }
 
   async function handleSubmit(event: FormEvent) {

@@ -28,6 +28,7 @@ import {
 } from "../../api/assistant";
 import { getProject } from "../../api/projects";
 import { useAuth } from "../../context/AuthContext";
+import { SUBSCRIPTION_QUERY_KEY } from "../../hooks/useSubscription";
 import { cn } from "../../lib/utils";
 
 type MessageRole = "assistant" | "user";
@@ -489,6 +490,7 @@ export function AppGuideAssistant() {
       ]);
     } finally {
       setIsPending(false);
+      queryClient.invalidateQueries({ queryKey: SUBSCRIPTION_QUERY_KEY });
     }
   }
 
