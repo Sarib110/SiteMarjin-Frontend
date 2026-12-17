@@ -134,7 +134,7 @@ export function PlanCatalog({
 
   function action(plan: CatalogPlan): Action | null {
     if (demo) {
-      // The demo is shared by every visitor, so nothing is bought or ordered from it: plans start with a trial.
+      // The demo is shared by every visitor, so nothing is bought or ordered from it: every plan leads to sign-up.
       if (plan.id === "custom") {
         return {
           label: "Contact sales",
@@ -142,7 +142,7 @@ export function PlanCatalog({
           onClick: () => window.location.assign(`mailto:${CONTACT_EMAIL}?subject=${encodeURIComponent("SiteMargin Custom plan")}`),
         };
       }
-      return { label: "Start free trial", variant: "secondary", onClick: onStartTrial };
+      return { label: "Get started", variant: "secondary", onClick: onStartTrial };
     }
     if (!canManage) return null;
     if (plan.id === "custom") return { label: "Contact sales", variant: "secondary", onClick: () => onRequestInvoice("custom") };
@@ -208,7 +208,7 @@ export function PlanCatalog({
           />
         )}
         {plans.map((plan) => {
-          const price = cardEnabled ? priceFor(plan, interval) : null;
+          const price = priceFor(plan, interval);
           const popular = plan.id === POPULAR_PLAN;
           const isCurrent = plan.id === currentPlanId && (!running || running.interval === interval || !yearly);
           const cta = action(plan);

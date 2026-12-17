@@ -20,14 +20,14 @@ export interface BillingConfig {
   trial?: TrialTerms;
 }
 
-/** A card price; amounts are in the currency's smallest unit (cents). */
+/** A price; amounts are in the currency's smallest unit (cents). No price id: a list price, not yet sold by card. */
 export interface Price {
-  price_id: string;
+  price_id: string | null;
   amount: number;
   currency: string;
 }
 
-/** A plan with its limits and card prices; a null limit means no limit, a null price means not sold by card. */
+/** A plan with its limits and prices; a null limit means no limit, a null price means priced on request. */
 export interface CatalogPlan {
   id: PaidPlanId;
   name: string;
@@ -37,7 +37,7 @@ export interface CatalogPlan {
   month: Price | null;
   year: Price | null;
   yearly_saving_percent: number | null;
-  /** The invoiced price as configured, shown when the plan has no card price. */
+  /** Price text as configured, shown when the plan has no price (as for Custom). */
   price_label: string | null;
 }
 

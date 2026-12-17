@@ -3,6 +3,7 @@ import { useMutation } from "@tanstack/react-query";
 import { Clock3 } from "lucide-react";
 import type { CatalogPlan } from "../../api/billing";
 import { requestPlan, type PaidPlanId, type PlanRequest } from "../../api/subscription";
+import { priceAmount } from "../../lib/plans";
 import { Button } from "../ui/Button";
 import { Input } from "../ui/Input";
 import { Modal } from "../ui/Modal";
@@ -102,7 +103,7 @@ function OrderFormBody({
             {plans.map((p) => (
               <option key={p.id} value={p.id}>
                 {p.name}
-                {p.price_label ? ` · ${p.price_label}` : ""}
+                {p.month ? ` · ${priceAmount(p.month)} a month` : p.price_label ? ` · ${p.price_label}` : ""}
               </option>
             ))}
           </select>
