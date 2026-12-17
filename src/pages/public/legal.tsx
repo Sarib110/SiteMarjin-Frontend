@@ -175,8 +175,8 @@ const PRIVACY: LegalSection[] = [
     heading: "SiteMargin AI",
     body: (
       <p>
-        When you ask SiteMargin AI a question, the relevant workspace data is sent to our AI provider (Microsoft Azure
-        OpenAI) only to produce the answer. It is not used to train public AI models.
+        When you ask SiteMargin AI a question, the relevant workspace data is sent to the AI provider we use (Google
+        Gemini or Microsoft Azure OpenAI) only to produce the answer. It is not used to train public AI models.
       </p>
     ),
   },
