@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState, type FormEvent } from "react";
+import { useState, type FormEvent } from "react";
 import { Link, Navigate, useNavigate, useSearchParams } from "react-router-dom";
 import { AlertCircle, ArrowRight, Building2, Loader2, Lock, Mail, PlayCircle } from "lucide-react";
 import { useAuth } from "../context/AuthContext";
@@ -8,8 +8,6 @@ import { PageSpinner } from "../components/ui/Spinner";
 import { DEMO_EMAIL, DEMO_PASSWORD, DEMO_WORKSPACE } from "../lib/demo";
 import { getWorkspaceSlugFromHost } from "../lib/workspaceHost";
 
-type DemoState = "idle" | "opening" | "failed";
-
 export function LoginPage() {
   const { signIn, user, loading } = useAuth();
   const navigate = useNavigate();
@@ -17,30 +15,17 @@ export function LoginPage() {
   const hostSlug = getWorkspaceSlugFromHost();
   // The demo lives on the main address; a company's own address only signs in to that company.
   const demoAvailable = !hostSlug;
+  // "Explore the demo" links (/login?demo=1) open this page with the demo account filled in.
+  const demoLink = demoAvailable && searchParams.get("demo") === "1";
 
-  const [workspace, setWorkspace] = useState(hostSlug ?? searchParams.get("workspace") ?? "");
-  const [email, setEmail] = useState("");
-  const [password, setPassword] = useState("");
+  const [workspace, setWorkspace] = useState(
+    hostSlug ?? searchParams.get("workspace") ?? (demoLink ? DEMO_WORKSPACE : ""),
+  );
+  const [email, setEmail] = useState(demoLink ? DEMO_EMAIL : "");
+  const [password, setPassword] = useState(demoLink ? DEMO_PASSWORD : "");
   const [error, setError] = useState("");
   const [submitting, setSubmitting] = useState(false);
-  // "Explore the demo" links (/login?demo=1) sign straight in to the shared demo workspace.
-  const [demo, setDemo] = useState<DemoState>(
-    demoAvailable && searchParams.get("demo") === "1" ? "opening" : "idle",
-  );
-  const demoSignIn = useRef<Promise<void> | null>(null);
-
-  useEffect(() => {
-    if (demo !== "opening" || loading || user || demoSignIn.current) return;
-    demoSignIn.current = signIn(DEMO_WORKSPACE, DEMO_EMAIL, DEMO_PASSWORD)
-      .then(() => navigate("/", { replace: true }))
-      .catch(() => {
-        setError("The demo could not be opened. Try again in a moment.");
-        setDemo("failed");
-      })
-      .finally(() => {
-        demoSignIn.current = null;
-      });
-  }, [demo, loading, user, signIn, navigate]);
+  const demoFilledIn = workspace === DEMO_WORKSPACE && email === DEMO_EMAIL && password === DEMO_PASSWORD;
 
   if (loading) {
     return (
@@ -54,18 +39,11 @@ export function LoginPage() {
     return <Navigate to="/" replace />;
   }
 
-  if (demo === "opening") {
-    return (
-      <div className="flex h-screen flex-col items-center justify-center gap-1 bg-[#0B0F12]">
-        <Loader2 className="h-6 w-6 animate-spin text-[#A4E638]" />
-        <p className="mt-2 text-[13px] text-[#8a94a6]">Opening the demo…</p>
-      </div>
-    );
-  }
-
-  function openDemo() {
+  function fillDemoAccount() {
+    setWorkspace(DEMO_WORKSPACE);
+    setEmail(DEMO_EMAIL);
+    setPassword(DEMO_PASSWORD);
     setError("");
-    setDemo("opening");
   }
 
   async function handleSubmit(event: FormEvent) {
@@ -105,6 +83,12 @@ export function LoginPage() {
         <div className="mb-4 flex items-start gap-2 rounded-xl border border-[#f87171]/30 bg-[#f87171]/10 px-3.5 py-2.5 text-xs text-[#fca5a5]">
           <AlertCircle className="mt-0.5 h-4 w-4 shrink-0" />
           <span>{error}</span>
+        </div>
+      )}
+      {!error && demoFilledIn && (
+        <div className="mb-4 flex items-start gap-2 rounded-xl border border-[#A4E638]/25 bg-[#A4E638]/[0.08] px-3.5 py-2.5 text-xs text-[#d6f5a3]">
+          <PlayCircle className="mt-0.5 h-4 w-4 shrink-0 text-[#A4E638]" />
+          <span>The demo account is filled in. Sign in to explore sample projects and costs.</span>
         </div>
       )}
 
@@ -160,7 +144,7 @@ export function LoginPage() {
         </button>
       </form>
 
-      {demoAvailable && (
+      {demoAvailable && !demoFilledIn && (
         <>
           <div className="my-4 flex items-center gap-3 text-[11px] uppercase tracking-[0.08em] text-[#646d7e]">
             <span className="h-px flex-1 bg-white/[0.07]" />
@@ -169,11 +153,11 @@ export function LoginPage() {
           </div>
           <button
             type="button"
-            onClick={openDemo}
+            onClick={fillDemoAccount}
             className="flex h-10 w-full cursor-pointer items-center justify-center gap-2 rounded-xl border border-white/[0.1] bg-white/[0.03] text-[13.5px] font-medium text-white transition-colors duration-150 hover:bg-white/[0.07]"
           >
             <PlayCircle className="h-4 w-4 text-[#A4E638]" />
-            Explore the demo
+            Use the demo account
           </button>
           <p className="mt-2 text-center text-[11.5px] text-[#646d7e]">Sample projects and costs, no sign-up needed.</p>
         </>
