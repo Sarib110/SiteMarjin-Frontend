@@ -16,6 +16,7 @@ import {
 import type { PaidPlanId, PlanRequest } from "../api/subscription";
 import { useAuth } from "../context/AuthContext";
 import { SUBSCRIPTION_QUERY_KEY, useSubscription } from "../hooks/useSubscription";
+import { DEMO_WORKSPACE, leaveDemoForSignup } from "../lib/demo";
 import { openCheckout } from "../lib/paddle";
 import { currentPrice, runningCardSubscription } from "../lib/plans";
 import { formatDate } from "../lib/utils";
@@ -145,6 +146,8 @@ export function PlanPage() {
   const interval: BillingInterval = intervalChoice ?? running?.interval ?? "month";
   const price = running ? currentPrice(catalog, running.price_id) : null;
   const limited = subscription.plan !== null;
+  // The shared demo has no plan of its own, but shows every plan, the free trial first, so visitors can pick one.
+  const demo = workspaceSlug === DEMO_WORKSPACE;
   const planName = subscription.plan_name;
 
   async function choose(plan: CatalogPlan, chosenInterval: BillingInterval) {
@@ -323,12 +326,17 @@ export function PlanPage() {
           cancel.reset();
           setCancelOpen(true);
         }}
+        demo={demo}
+        onStartTrial={leaveDemoForSignup}
       />
 
       <UsageMeters subscription={subscription} />
 
-      {limited && (
+      {(limited || demo) && (
         <PlanCatalog
+          trial={config.data?.trial ?? null}
+          demo={demo}
+          onStartTrial={leaveDemoForSignup}
           plans={catalog}
           subscription={subscription}
           interval={interval}

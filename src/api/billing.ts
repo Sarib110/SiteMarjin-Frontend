@@ -3,11 +3,21 @@ import type { PaidPlanId, Subscription } from "./subscription";
 
 export type BillingInterval = "month" | "year";
 
-/** Whether plans can be bought by card, and the public token Paddle's checkout opens with. */
+/** What a new workspace's free trial includes, as sign-up gives it. */
+export interface TrialTerms {
+  days: number;
+  seats: number;
+  open_projects: number;
+  ai_messages: number;
+}
+
+/** Whether plans can be bought by card, the public token Paddle's checkout opens with, and the free trial's terms. */
 export interface BillingConfig {
   enabled: boolean;
   environment: "sandbox" | "production";
   client_token: string | null;
+  /** Missing from an API older than the trial card. */
+  trial?: TrialTerms;
 }
 
 /** A card price; amounts are in the currency's smallest unit (cents). */

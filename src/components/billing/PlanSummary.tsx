@@ -82,6 +82,44 @@ function CardOnFile({ billing }: { billing: CardBilling }) {
   );
 }
 
+/** The shared demo's stand-in for a plan: what the demo is, and the way to a workspace of one's own. */
+function DemoSummary({ onStartTrial, onComparePlans }: { onStartTrial?: () => void; onComparePlans: () => void }) {
+  return (
+    <Card className="mb-10 grid overflow-hidden lg:grid-cols-[1fr_20rem]">
+      <div className="p-6">
+        <p className="text-[12px] font-medium uppercase tracking-[0.08em] text-muted">Current plan</p>
+        <div className="mt-2 flex flex-wrap items-center gap-3">
+          <h2 className="text-[26px] font-semibold leading-none tracking-tight text-heading">Demo workspace</h2>
+          <Badge tone="primary">Demo</Badge>
+        </div>
+        <p className="mt-3 text-[15px] font-medium text-heading">Sample projects, shared with other visitors</p>
+        <p className="mt-1 text-[13.5px] text-muted">
+          Explore everything here. When you want your own projects, start a free trial and pick a plan later.
+        </p>
+        <div className="mt-6 flex flex-wrap items-center gap-2">
+          <Button onClick={onStartTrial}>Start free trial</Button>
+          <Button variant="secondary" onClick={onComparePlans}>
+            Compare plans
+          </Button>
+        </div>
+      </div>
+
+      <div className="border-t border-border bg-page/50 p-6 lg:border-l lg:border-t-0">
+        <p className="text-[12px] font-medium uppercase tracking-[0.08em] text-muted">Payment method</p>
+        <div className="mt-3 flex items-start gap-3">
+          <span className="flex h-9 w-12 shrink-0 items-center justify-center rounded-md border border-border bg-surface">
+            <Sparkles className="h-4 w-4 text-primary" />
+          </span>
+          <p className="text-[13px] text-body">Nothing to pay in the demo, and the free trial needs no card either.</p>
+        </div>
+        <p className="mt-4 text-[12px] leading-relaxed text-muted">
+          Payments are processed securely by Paddle. We never see or store your full card number.
+        </p>
+      </div>
+    </Card>
+  );
+}
+
 /** The workspace's plan at a glance: what it is, what it costs, when it renews, and how it is paid. */
 export function PlanSummary({
   subscription,
@@ -92,7 +130,11 @@ export function PlanSummary({
   onChangePlan,
   onManageBilling,
   onCancel,
+  demo = false,
+  onStartTrial,
 }: {
+  demo?: boolean;
+  onStartTrial?: () => void;
   subscription: Subscription;
   trialDaysLeft: number | null;
   price: Price | null;
@@ -106,6 +148,7 @@ export function PlanSummary({
   const billing = subscription.card_billing;
   const running = runningCardSubscription(subscription);
   const limited = subscription.plan !== null;
+  if (demo) return <DemoSummary onStartTrial={onStartTrial} onComparePlans={onChangePlan} />;
   return (
     <Card className="mb-10 grid overflow-hidden lg:grid-cols-[1fr_20rem]">
       <div className="p-6">
