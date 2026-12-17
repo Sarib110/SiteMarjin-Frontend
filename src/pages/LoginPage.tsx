@@ -85,12 +85,6 @@ export function LoginPage() {
           <span>{error}</span>
         </div>
       )}
-      {!error && demoFilledIn && (
-        <div className="mb-4 flex items-start gap-2 rounded-xl border border-[#A4E638]/25 bg-[#A4E638]/[0.08] px-3.5 py-2.5 text-xs text-[#d6f5a3]">
-          <PlayCircle className="mt-0.5 h-4 w-4 shrink-0 text-[#A4E638]" />
-          <span>The demo account is filled in. Sign in to explore sample projects and costs.</span>
-        </div>
-      )}
 
       <form onSubmit={handleSubmit} className="flex flex-col gap-3" noValidate>
         {!hostSlug && (
