@@ -1,4 +1,5 @@
 import type { ReactNode } from "react";
+import { Link } from "react-router-dom";
 import { ShieldCheck } from "lucide-react";
 import { SiteMarginLogo } from "../BrandLogo";
 
@@ -109,8 +110,20 @@ export function AuthShell({
       </main>
 
       {/* Compact Enterprise Footer */}
-      <footer className="relative z-10 flex h-10 shrink-0 items-center justify-center gap-4 px-6 text-[11px] text-[#646d7e]">
+      <footer className="relative z-10 flex min-h-10 shrink-0 flex-wrap items-center justify-center gap-x-4 gap-y-1 px-6 py-2 text-[11px] text-[#646d7e]">
         <span>© {new Date().getFullYear()} SiteMargin · NSM Labs</span>
+        <nav aria-label="Legal" className="flex items-center gap-3">
+          {[
+            ["/pricing", "Pricing"],
+            ["/terms", "Terms"],
+            ["/privacy", "Privacy"],
+            ["/refunds", "Refunds"],
+          ].map(([to, label]) => (
+            <Link key={to} to={to} className="transition-colors hover:text-white">
+              {label}
+            </Link>
+          ))}
+        </nav>
         <span className="inline-flex items-center gap-1.5 rounded-md border border-white/[0.08] bg-white/[0.03] px-2 py-0.5 font-mono text-[10px] text-[#8a94a6]">
           <ShieldCheck className="h-3 w-3 text-[#A4E638]" />
           DB-per-Tenant Isolated

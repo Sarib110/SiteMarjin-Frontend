@@ -193,7 +193,7 @@ export function Sidebar({ collapsed, onToggle }: SidebarProps) {
                 }
               >
                 <CreditCard className="h-4 w-4 shrink-0" />
-                <span>Plan &amp; usage</span>
+                <span>Plan &amp; billing</span>
               </NavLink>
 
               {user?.is_operator && (

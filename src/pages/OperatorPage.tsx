@@ -9,7 +9,8 @@ import {
   setWorkspacePlan,
   type OperatorWorkspace,
 } from "../api/operator";
-import { listPlans, type Access, type PaidPlanId } from "../api/subscription";
+import { fetchBillingPlans } from "../api/billing";
+import type { Access, PaidPlanId } from "../api/subscription";
 import { useAuth } from "../context/AuthContext";
 import { PageHeader } from "../components/ui/PageHeader";
 import { SummaryTile } from "../components/ui/SummaryTile";
@@ -39,9 +40,25 @@ function usage(used: number | null, limit: number | null | undefined): string {
   return `${used ?? "—"} / ${limit === null || limit === undefined ? "∞" : limit}`;
 }
 
+/** A card subscription that still runs: Paddle owns its plan, so the console does not change it. */
+function paidByCard(workspace: OperatorWorkspace): boolean {
+  const status = workspace.subscription?.card_status;
+  return Boolean(status && status !== "canceled");
+}
+
+function billingLabel(workspace: OperatorWorkspace): string {
+  const subscription = workspace.subscription;
+  if (!subscription) return "No limits";
+  if (paidByCard(workspace)) return `Card · ${subscription.card_interval === "year" ? "yearly" : "monthly"}`;
+  return subscription.plan === "trial" ? "Free trial" : "Invoice";
+}
+
 function endsOn(workspace: OperatorWorkspace): string {
   const subscription = workspace.subscription;
   if (!subscription) return "—";
+  if (paidByCard(workspace)) {
+    return subscription.card_cancel_at ? `Cancels ${formatDate(subscription.card_cancel_at)}` : "Renews by card";
+  }
   const end = subscription.plan === "trial" ? subscription.trial_ends_at : subscription.paid_until;
   return end ? formatDate(end) : "Open-ended";
 }
@@ -77,7 +94,7 @@ export function OperatorPage() {
   const [error, setError] = useState("");
 
   const workspaces = useQuery({ queryKey: OPERATOR_QUERY_KEY, queryFn: listOperatorWorkspaces, enabled: !!user?.is_operator });
-  const plans = useQuery({ queryKey: ["plans"], queryFn: listPlans, enabled: !!user?.is_operator });
+  const plans = useQuery({ queryKey: ["billing-plans"], queryFn: fetchBillingPlans, enabled: !!user?.is_operator });
 
   const change = useMutation({
     mutationFn: async (current: Dialog) => {
@@ -252,9 +269,14 @@ export function OperatorPage() {
                   </Td>
                   <Td truncate={false} className="whitespace-nowrap">
                     <Badge tone={subscription ? "primary" : "neutral"}>{subscription?.plan_name ?? "No limits"}</Badge>
+                    <div className="mt-1 text-[11.5px] text-muted">{billingLabel(workspace)}</div>
                   </Td>
                   <Td truncate={false} className="whitespace-nowrap">
-                    <Badge tone={access.tone}>{access.label}</Badge>
+                    {subscription?.card_status === "past_due" && workspace.access === "open" ? (
+                      <Badge tone="warning">Payment failed</Badge>
+                    ) : (
+                      <Badge tone={access.tone}>{access.label}</Badge>
+                    )}
                   </Td>
                   <Td>{endsOn(workspace)}</Td>
                   <Td title={unreadable}>{usage(workspace.seats_used, subscription?.seat_limit)}</Td>
@@ -263,7 +285,12 @@ export function OperatorPage() {
                   <Td>{formatDate(workspace.created_at)}</Td>
                   <Td truncate={false}>
                     <div className="flex justify-end gap-1.5">
-                      <Button variant="secondary" onClick={() => openPlan(workspace)}>
+                      <Button
+                        variant="secondary"
+                        disabled={paidByCard(workspace)}
+                        title={paidByCard(workspace) ? "Paid by card: the plan follows its Paddle subscription" : undefined}
+                        onClick={() => openPlan(workspace)}
+                      >
                         Plan
                       </Button>
                       {subscription?.plan === "trial" && (

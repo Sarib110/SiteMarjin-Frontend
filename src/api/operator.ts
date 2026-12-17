@@ -1,5 +1,6 @@
 import { apiClient } from "./client";
-import type { Access, PaidPlanId, PlanId } from "./subscription";
+import type { BillingInterval } from "./billing";
+import type { Access, CardStatus, PaidPlanId, PlanId } from "./subscription";
 
 export interface OperatorSubscription {
   plan: PlanId;
@@ -11,6 +12,10 @@ export interface OperatorSubscription {
   paid_until: string | null;
   paused: boolean;
   started_at: string;
+  /** Set when the plan is paid by card; Paddle then owns plan changes. */
+  card_status: CardStatus | null;
+  card_interval: BillingInterval | null;
+  card_cancel_at: string | null;
 }
 
 export interface OperatorPlanRequest {

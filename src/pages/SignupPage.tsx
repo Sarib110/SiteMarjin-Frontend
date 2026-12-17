@@ -143,6 +143,17 @@ export function SignupPage() {
             </>
           )}
         </button>
+        <p className="text-center text-[11px] leading-relaxed text-[#646d7e]">
+          By starting a trial you agree to the{" "}
+          <Link to="/terms" className="text-[#9aa3b2] underline-offset-2 hover:text-white hover:underline">
+            Terms of Service
+          </Link>{" "}
+          and{" "}
+          <Link to="/privacy" className="text-[#9aa3b2] underline-offset-2 hover:text-white hover:underline">
+            Privacy Policy
+          </Link>
+          .
+        </p>
       </form>
     </AuthShell>
   );

@@ -1,8 +1,21 @@
 import { apiClient } from "./client";
+import type { BillingInterval } from "./billing";
 
 export type PlanId = "trial" | "starter" | "team" | "business" | "custom";
 export type PaidPlanId = Exclude<PlanId, "trial">;
 export type Access = "open" | "trial_ended" | "plan_expired" | "paused";
+/** Where a card subscription stands with Paddle; past_due means a renewal failed and Paddle is retrying it. */
+export type CardStatus = "active" | "trialing" | "past_due" | "paused" | "canceled";
+
+/** A plan paid by card; card is null until Paddle reports the first payment. */
+export interface CardBilling {
+  status: CardStatus;
+  interval: BillingInterval;
+  price_id: string;
+  current_period_ends_at: string | null;
+  cancel_at: string | null;
+  card: { brand: string; last4: string; expiry_month: number | null; expiry_year: number | null } | null;
+}
 
 export interface PlanRequest {
   id: string;
@@ -30,15 +43,8 @@ export interface Subscription {
   ai_messages_used: number;
   ai_message_limit: number | null;
   open_request: PlanRequest | null;
-}
-
-export interface Plan {
-  id: PaidPlanId;
-  name: string;
-  seats: number | null;
-  open_projects: number | null;
-  ai_messages_per_month: number | null;
-  price: string | null;
+  /** Set while the plan is paid by card (or after a card subscription ended); null for a trial or invoice. */
+  card_billing: CardBilling | null;
 }
 
 export interface PlanOrder {
@@ -53,11 +59,6 @@ export interface PlanOrder {
 
 export async function fetchSubscription(): Promise<Subscription> {
   const { data } = await apiClient.get<Subscription>("/workspace/subscription");
-  return data;
-}
-
-export async function listPlans(): Promise<Plan[]> {
-  const { data } = await apiClient.get<Plan[]>("/workspace/plans");
   return data;
 }
 

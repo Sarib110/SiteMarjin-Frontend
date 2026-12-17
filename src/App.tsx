@@ -16,6 +16,9 @@ import { ProjectDetailPage } from "./pages/project/ProjectDetailPage";
 import { SettingsPage } from "./pages/SettingsPage";
 import { PlanPage } from "./pages/PlanPage";
 import { OperatorPage } from "./pages/OperatorPage";
+import { PricingPage } from "./pages/public/PricingPage";
+import { PayPage } from "./pages/public/PayPage";
+import { PrivacyPage, RefundPolicyPage, TermsPage } from "./pages/public/legal";
 import { SUBSCRIPTION_QUERY_KEY } from "./hooks/useSubscription";
 
 // Any change can move the plan's meters or find the workspace read-only, so the plan is re-read after each one.
@@ -37,6 +40,11 @@ function App() {
             <Route path="/login" element={<LoginPage />} />
             <Route path="/signup" element={<SignupPage />} />
             <Route path="/confirm-workspace" element={<ConfirmWorkspacePage />} />
+            <Route path="/pricing" element={<PricingPage />} />
+            <Route path="/terms" element={<TermsPage />} />
+            <Route path="/privacy" element={<PrivacyPage />} />
+            <Route path="/refunds" element={<RefundPolicyPage />} />
+            <Route path="/pay" element={<PayPage />} />
             <Route
               element={
                 <ProtectedRoute>
