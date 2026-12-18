@@ -14,6 +14,7 @@ interface PaddleJs {
   Environment: { set(environment: string): void };
   Initialize(options: { token: string; eventCallback?: (event: PaddleEvent) => void }): void;
   Checkout: {
+    close(): void;
     open(options: {
       transactionId: string;
       customer?: { email: string };
@@ -61,7 +62,14 @@ export async function preparePaddle(token: string, environment: string): Promise
     paddle.Initialize({
       token,
       eventCallback: (event) => {
-        if (event.name === "checkout.completed") handlers.onCompleted?.(event.data?.transaction_id);
+        if (event.name === "checkout.completed") {
+          // Paid: our own confirmation takes over from Paddle's success screen, as in Mithaq. The listeners are
+          // dropped first, so the close below is not read as the customer abandoning the checkout.
+          const finished = handlers;
+          handlers = {};
+          paddle.Checkout.close();
+          finished.onCompleted?.(event.data?.transaction_id);
+        }
         if (event.name === "checkout.closed") handlers.onClosed?.();
       },
     });

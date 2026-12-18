@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { AlertCircle, CalendarClock, CheckCircle2, CreditCard, Loader2, Lock, Receipt } from "lucide-react";
 import {
@@ -85,6 +85,13 @@ export function PlanPage() {
   const activated = Boolean(
     activation && subscription?.plan === activation.plan && running && subscription.access === "open",
   );
+
+  // After a payment, bring the "Activating your plan" notice at the top into view: the plan buttons are further down.
+  const noticesRef = useRef<HTMLDivElement>(null);
+  const activationStartedAt = activation?.startedAt;
+  useEffect(() => {
+    if (activationStartedAt) noticesRef.current?.scrollIntoView({ behavior: "smooth", block: "start" });
+  }, [activationStartedAt]);
 
   // Re-read the plan while a new card subscription is being switched on, then stop.
   useEffect(() => {
@@ -227,7 +234,7 @@ export function PlanPage() {
     <div className="mx-auto max-w-[1200px]">
       <PageHeader title="Plan & billing" subtitle="Your subscription, usage, payment method and invoices." />
 
-      <div className="mb-6 flex flex-col gap-3 empty:hidden">
+      <div ref={noticesRef} className="mb-6 flex scroll-mt-6 flex-col gap-3 empty:hidden">
         {activation &&
           (activated ? (
             <BillingNotice tone="success" icon={CheckCircle2} title={`Welcome to the ${activation.planName} plan`}>
