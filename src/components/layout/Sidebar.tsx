@@ -20,7 +20,6 @@ import { useAuth } from "../../context/AuthContext";
 import { useTheme } from "../../context/ThemeContext";
 import { ChangePasswordModal } from "../ChangePasswordModal";
 import { SiteMarginLogo } from "../BrandLogo";
-import { DemoCard } from "./DemoCard";
 
 const navItems = [
   { to: "/", icon: LayoutDashboard, label: "Portfolio" },
@@ -136,8 +135,6 @@ export function Sidebar({ collapsed, onToggle }: SidebarProps) {
           </NavLink>
         ))}
       </nav>
-
-      {!collapsed && <DemoCard />}
 
       {/* Account Footer */}
       <div className="relative mt-auto border-t border-border p-3" ref={menuRef}>

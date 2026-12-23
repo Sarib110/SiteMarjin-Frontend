@@ -149,10 +149,7 @@ export function LoginPage() {
             <span className="h-px flex-1 bg-white/[0.07]" />
           </div>
           <section aria-label="Demo account" className="rounded-xl border border-white/[0.1] bg-white/[0.03] p-3.5">
-            <p className="text-[12.5px] text-[#9aa3b2]">
-              Just looking? Open the demo with sample projects and costs. It is view-only, no sign-up needed.
-            </p>
-            <dl className="mt-3 grid grid-cols-[auto_1fr] gap-x-4 gap-y-1 text-[12.5px]">
+            <dl className="grid grid-cols-[auto_1fr] gap-x-4 gap-y-1 text-[12.5px]">
               {[
                 ["Workspace", DEMO_WORKSPACE],
                 ["Email", DEMO_EMAIL],
