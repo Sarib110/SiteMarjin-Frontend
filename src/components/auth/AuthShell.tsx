@@ -114,10 +114,8 @@ export function AuthShell({
         <span>© {new Date().getFullYear()} SiteMargin · NSM Labs</span>
         <nav aria-label="Legal" className="flex items-center gap-3">
           {[
-            ["/pricing", "Pricing"],
             ["/terms", "Terms"],
             ["/privacy", "Privacy"],
-            ["/refunds", "Refunds"],
           ].map(([to, label]) => (
             <Link key={to} to={to} className="transition-colors hover:text-white">
               {label}

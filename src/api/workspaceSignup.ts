@@ -5,7 +5,7 @@ export interface SignupResponse {
   slug: string;
 }
 
-/** The activated workspace, on its free trial, and a session for its administrator. */
+/** The activated workspace, and a session for its administrator. */
 export interface ConfirmResponse {
   name: string;
   slug: string;

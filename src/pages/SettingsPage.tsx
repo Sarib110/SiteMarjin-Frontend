@@ -4,8 +4,6 @@ import { Plus } from "lucide-react";
 import { assignRole, createUser, listUsers, setUserActive } from "../api/users";
 import { createRole, listRoles, updateRolePermissions } from "../api/roles";
 import { useAuth } from "../context/AuthContext";
-import { useSubscription } from "../hooks/useSubscription";
-import { LimitNotice } from "../components/subscription/LimitNotice";
 import type { Permission } from "../types/api";
 import { PageHeader } from "../components/ui/PageHeader";
 import { Button } from "../components/ui/Button";
@@ -70,7 +68,6 @@ const selectClass = "w-full h-[40px] px-3.5 rounded-xl bg-surface border border-
 
 export function SettingsPage() {
   const { hasPermission, user: me } = useAuth();
-  const { subscription, readOnly, seatsFull } = useSubscription();
   const queryClient = useQueryClient();
   const canManageUsers = hasPermission("user.manage");
   const canManageRoles = hasPermission("role.manage");
@@ -166,7 +163,6 @@ export function SettingsPage() {
 
   const userItems = users.data ?? [];
   const roleItems = roles.data ?? [];
-  const atSeatLimit = !readOnly && seatsFull;
 
   return (
     <div>
@@ -174,7 +170,7 @@ export function SettingsPage() {
         title="Settings"
         actions={
           tab === "users" && canManageUsers ? (
-            <Button onClick={() => setUserModalOpen(true)} icon={Plus} disabled={readOnly || atSeatLimit}>
+            <Button onClick={() => setUserModalOpen(true)} icon={Plus}>
               New
             </Button>
           ) : tab === "roles" && canManageRoles ? (
@@ -232,18 +228,6 @@ export function SettingsPage() {
 
       {tab === "users" && canManageUsers && (
         <div className="settings-panel">
-          {atSeatLimit && subscription ? (
-            <LimitNotice>
-              {`All ${subscription.seat_limit} seats of your ${subscription.plan_name.toLowerCase()} are taken. Switch off an account you no longer need to free one.`}
-            </LimitNotice>
-          ) : (
-            subscription?.seat_limit != null && (
-              <p className="mb-4 text-[13px] text-muted">
-                {subscription.seats_used} of {subscription.seat_limit} seats in use. Switching an account off frees its
-                seat and keeps its history.
-              </p>
-            )
-          )}
           {accountError && <p className="mb-4 text-sm text-danger">{accountError}</p>}
           {userItems.length === 0 ? (
             <EmptyState message="No users yet. Invite someone to get started." />
@@ -311,8 +295,7 @@ export function SettingsPage() {
                       {user.id !== me?.id && (
                         <Button
                           variant={user.is_active ? "ghost" : "secondary"}
-                          disabled={readOnly || (!user.is_active && seatsFull) || setActiveMutation.isPending}
-                          title={!user.is_active && seatsFull ? "No free seat on your plan" : undefined}
+                          disabled={setActiveMutation.isPending}
                           onClick={() => setActiveMutation.mutate({ userId: user.id, isActive: !user.is_active })}
                         >
                           {user.is_active ? "Switch off" : "Switch on"}

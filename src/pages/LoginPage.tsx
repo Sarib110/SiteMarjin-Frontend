@@ -1,4 +1,4 @@
-import { useState, type FormEvent } from "react";
+import { Fragment, useState, type FormEvent } from "react";
 import { Link, Navigate, useNavigate, useSearchParams } from "react-router-dom";
 import { AlertCircle, ArrowRight, Building2, Loader2, Lock, Mail, PlayCircle } from "lucide-react";
 import { useAuth } from "../context/AuthContext";
@@ -25,7 +25,6 @@ export function LoginPage() {
   const [password, setPassword] = useState(demoLink ? DEMO_PASSWORD : "");
   const [error, setError] = useState("");
   const [submitting, setSubmitting] = useState(false);
-  const demoFilledIn = workspace === DEMO_WORKSPACE && email === DEMO_EMAIL && password === DEMO_PASSWORD;
 
   if (loading) {
     return (
@@ -39,19 +38,23 @@ export function LoginPage() {
     return <Navigate to="/" replace />;
   }
 
-  function fillDemoAccount() {
+  function openDemo() {
     setWorkspace(DEMO_WORKSPACE);
     setEmail(DEMO_EMAIL);
     setPassword(DEMO_PASSWORD);
-    setError("");
+    void enter(DEMO_WORKSPACE, DEMO_EMAIL, DEMO_PASSWORD);
   }
 
-  async function handleSubmit(event: FormEvent) {
+  function handleSubmit(event: FormEvent) {
     event.preventDefault();
+    void enter(hostSlug ?? workspace, email, password);
+  }
+
+  async function enter(workspace: string, email: string, password: string) {
     setError("");
     setSubmitting(true);
     try {
-      const slug = (hostSlug ?? workspace).trim().toLowerCase();
+      const slug = workspace.trim().toLowerCase();
       if (!slug) throw new Error("Enter your workspace name");
       if (!email.trim() || !password) throw new Error("Enter your email and password");
       await signIn(slug, email.trim(), password);
@@ -138,22 +141,39 @@ export function LoginPage() {
         </button>
       </form>
 
-      {demoAvailable && !demoFilledIn && (
+      {demoAvailable && (
         <>
           <div className="my-4 flex items-center gap-3 text-[11px] uppercase tracking-[0.08em] text-[#646d7e]">
             <span className="h-px flex-1 bg-white/[0.07]" />
             or
             <span className="h-px flex-1 bg-white/[0.07]" />
           </div>
-          <button
-            type="button"
-            onClick={fillDemoAccount}
-            className="flex h-10 w-full cursor-pointer items-center justify-center gap-2 rounded-xl border border-white/[0.1] bg-white/[0.03] text-[13.5px] font-medium text-white transition-colors duration-150 hover:bg-white/[0.07]"
-          >
-            <PlayCircle className="h-4 w-4 text-[#A4E638]" />
-            Use the demo account
-          </button>
-          <p className="mt-2 text-center text-[11.5px] text-[#646d7e]">Sample projects and costs, no sign-up needed.</p>
+          <section aria-label="Demo account" className="rounded-xl border border-white/[0.1] bg-white/[0.03] p-3.5">
+            <p className="text-[12.5px] text-[#9aa3b2]">
+              Just looking? Open the demo with sample projects and costs. It is view-only, no sign-up needed.
+            </p>
+            <dl className="mt-3 grid grid-cols-[auto_1fr] gap-x-4 gap-y-1 text-[12.5px]">
+              {[
+                ["Workspace", DEMO_WORKSPACE],
+                ["Email", DEMO_EMAIL],
+                ["Password", DEMO_PASSWORD],
+              ].map(([label, value]) => (
+                <Fragment key={label}>
+                  <dt className="text-[#9aa3b2]">{label}</dt>
+                  <dd className="select-all font-mono text-white">{value}</dd>
+                </Fragment>
+              ))}
+            </dl>
+            <button
+              type="button"
+              onClick={openDemo}
+              disabled={submitting}
+              className="mt-3 flex h-10 w-full cursor-pointer items-center justify-center gap-2 rounded-xl border border-white/[0.1] bg-white/[0.03] text-[13.5px] font-medium text-white transition-colors duration-150 hover:bg-white/[0.07] disabled:cursor-not-allowed disabled:opacity-60"
+            >
+              <PlayCircle className="h-4 w-4 text-[#A4E638]" />
+              Open the demo
+            </button>
+          </section>
         </>
       )}
     </AuthShell>

@@ -18,7 +18,7 @@ export async function createUser(email: string, full_name: string, password: str
   return data;
 }
 
-/** Switch an account off, so it cannot sign in and frees its seat, or back on. */
+/** Switch an account off, so it cannot sign in, or back on. */
 export async function setUserActive(userId: string, isActive: boolean): Promise<UserWithRoles> {
   const { data } = await apiClient.patch(`/users/${userId}`, { is_active: isActive });
   return data;

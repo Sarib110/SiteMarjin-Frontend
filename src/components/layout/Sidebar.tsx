@@ -14,16 +14,13 @@ import {
   ChevronUp,
   Moon,
   Sun,
-  CreditCard,
-  ShieldCheck,
 } from "lucide-react";
 import { cn, initials } from "../../lib/utils";
 import { useAuth } from "../../context/AuthContext";
 import { useTheme } from "../../context/ThemeContext";
 import { ChangePasswordModal } from "../ChangePasswordModal";
 import { SiteMarginLogo } from "../BrandLogo";
-import { DemoCard } from "../subscription/DemoCard";
-import { TrialCard } from "../subscription/TrialCard";
+import { DemoCard } from "./DemoCard";
 
 const navItems = [
   { to: "/", icon: LayoutDashboard, label: "Portfolio" },
@@ -141,7 +138,6 @@ export function Sidebar({ collapsed, onToggle }: SidebarProps) {
       </nav>
 
       {!collapsed && <DemoCard />}
-      {!collapsed && <TrialCard />}
 
       {/* Account Footer */}
       <div className="relative mt-auto border-t border-border p-3" ref={menuRef}>
@@ -179,40 +175,6 @@ export function Sidebar({ collapsed, onToggle }: SidebarProps) {
                 <Settings className="h-4 w-4 shrink-0" />
                 <span>Settings</span>
               </NavLink>
-
-              <NavLink
-                to="/plan"
-                onClick={() => setMenuOpen(false)}
-                className={({ isActive }) =>
-                  cn(
-                    "flex w-full items-center gap-2.5 rounded-lg px-2.5 py-2 text-[13px] font-medium transition-colors",
-                    isActive
-                      ? "bg-primary-subtle text-primary"
-                      : "text-body hover:bg-page hover:text-heading",
-                  )
-                }
-              >
-                <CreditCard className="h-4 w-4 shrink-0" />
-                <span>Plan &amp; billing</span>
-              </NavLink>
-
-              {user?.is_operator && (
-                <NavLink
-                  to="/operator"
-                  onClick={() => setMenuOpen(false)}
-                  className={({ isActive }) =>
-                    cn(
-                      "flex w-full items-center gap-2.5 rounded-lg px-2.5 py-2 text-[13px] font-medium transition-colors",
-                      isActive
-                        ? "bg-primary-subtle text-primary"
-                        : "text-body hover:bg-page hover:text-heading",
-                    )
-                  }
-                >
-                  <ShieldCheck className="h-4 w-4 shrink-0" />
-                  <span>Operator console</span>
-                </NavLink>
-              )}
 
               <button
                 type="button"

@@ -11,7 +11,6 @@ export interface CurrentUser {
   email: string;
   full_name: string;
   permissions: Permission[];
-  is_operator: boolean;
 }
 
 export async function login(email: string, password: string): Promise<LoginResponse> {

@@ -13,13 +13,13 @@ export function DemoCard() {
         <PlayCircle className="h-3.5 w-3.5 text-primary" />
         Demo workspace
       </div>
-      <p className="mt-1 text-[12px] text-muted">Sample data, shared with other visitors.</p>
+      <p className="mt-1 text-[12px] text-muted">Sample data, view-only. Create your own workspace to make changes.</p>
       <button
         type="button"
         onClick={leaveDemoForSignup}
         className="mt-2.5 flex h-8 w-full cursor-pointer items-center justify-center rounded-lg bg-primary text-[12.5px] font-semibold text-on-primary transition-colors hover:bg-primary-hover"
       >
-        Start your free trial
+        Create your workspace
       </button>
     </div>
   );

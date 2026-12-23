@@ -7,8 +7,6 @@ import { ExportCsvButton } from "../components/ui/ExportCsvButton";
 import { SearchInput } from "../components/ui/SearchInput";
 import { createProject, listProjects, bulkUploadProjects } from "../api/projects";
 import { useAuth } from "../context/AuthContext";
-import { useSubscription } from "../hooks/useSubscription";
-import { LimitNotice } from "../components/subscription/LimitNotice";
 import { useServerPagination } from "../hooks/useServerPagination";
 import { fetchAllPages } from "../lib/csvExport";
 import { PageHeader } from "../components/ui/PageHeader";
@@ -26,7 +24,6 @@ const statusTone = { planning: "neutral", active: "success", on_hold: "warning",
 
 export function ProjectsPage() {
   const { hasPermission } = useAuth();
-  const { subscription, readOnly, projectsFull } = useSubscription();
   const navigate = useNavigate();
   const queryClient = useQueryClient();
   const { setPage, limit, offset, reset, searchInput, setSearchInput, q } = useServerPagination();
@@ -62,7 +59,6 @@ export function ProjectsPage() {
   const items = query.data?.items ?? [];
   const total = query.data?.total ?? 0;
   const canCreate = hasPermission("project.create");
-  const atProjectLimit = !readOnly && projectsFull;
 
   return (
     <div className="min-w-0">
@@ -92,10 +88,9 @@ export function ProjectsPage() {
                 };
               }}
             />
-            {canCreate && !readOnly ? (
+            {canCreate ? (
               <>
-                {!atProjectLimit && (
-                  <BulkUploadControls
+                <BulkUploadControls
                   templateUrl="/projects/template"
                   templateFileName="projects_template.csv"
                   uploadMutationFn={bulkUploadProjects}
@@ -104,9 +99,8 @@ export function ProjectsPage() {
                     queryClient.invalidateQueries({ queryKey: ["projects"] });
                   }}
                   entityName="Project"
-                  />
-                )}
-                <Button onClick={() => setOpen(true)} icon={Plus} disabled={atProjectLimit}>
+                />
+                <Button onClick={() => setOpen(true)} icon={Plus}>
                   New
                 </Button>
               </>
@@ -114,12 +108,6 @@ export function ProjectsPage() {
           </>
         }
       />
-
-      {canCreate && atProjectLimit && subscription && (
-        <LimitNotice>
-          {`All ${subscription.project_limit} open projects of your ${subscription.plan_name.toLowerCase()} are in use. Close a finished project to start another.`}
-        </LimitNotice>
-      )}
 
       {items.length === 0 ? (
         <EmptyState message={q ? "No projects match your search." : "No projects yet."} />

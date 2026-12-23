@@ -36,7 +36,7 @@ export function SignupPage() {
     return (
       <AuthShell
         title="Check your email"
-        subtitle="We've sent a link to activate your workspace and start your free trial."
+        subtitle="We've sent a link to activate your workspace."
         footer={
           <Link
             to={`/login?workspace=${encodeURIComponent(createdSlug)}`}
@@ -61,8 +61,8 @@ export function SignupPage() {
 
   return (
     <AuthShell
-      title="Start your free trial"
-      subtitle="Your own cost-control workspace, free to try. No card needed; use your company email."
+      title="Create your workspace"
+      subtitle="Your own cost-control workspace. Use your company email."
       footer={
         <>
           Already have a workspace?{" "}
@@ -138,13 +138,13 @@ export function SignupPage() {
             </span>
           ) : (
             <>
-              <span>Start free trial</span>
+              <span>Create workspace</span>
               <ArrowRight className="h-4 w-4 transition-transform duration-150 group-hover:translate-x-0.5" />
             </>
           )}
         </button>
         <p className="text-center text-[11px] leading-relaxed text-[#646d7e]">
-          By starting a trial you agree to the{" "}
+          By creating a workspace you agree to the{" "}
           <Link to="/terms" className="text-[#9aa3b2] underline-offset-2 hover:text-white hover:underline">
             Terms of Service
           </Link>{" "}

@@ -31,7 +31,7 @@ export function ConfirmWorkspacePage() {
         {status === "loading" && (
           <>
             <PageSpinner />
-            <p className="text-xs text-[#8a94a6]">Setting up your workspace and free trial…</p>
+            <p className="text-xs text-[#8a94a6]">Setting up your workspace…</p>
           </>
         )}
 
