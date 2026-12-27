@@ -1,6 +1,6 @@
-import { Fragment, useState, type FormEvent } from "react";
+import { useState, type FormEvent } from "react";
 import { Link, Navigate, useNavigate, useSearchParams } from "react-router-dom";
-import { AlertCircle, ArrowRight, Building2, Loader2, Lock, Mail, PlayCircle } from "lucide-react";
+import { AlertCircle, ArrowRight, Building2, Loader2, Lock, Mail } from "lucide-react";
 import { useAuth } from "../context/AuthContext";
 import { AuthShell } from "../components/auth/AuthShell";
 import { AuthField } from "../components/auth/AuthField";
@@ -36,13 +36,6 @@ export function LoginPage() {
 
   if (user) {
     return <Navigate to="/" replace />;
-  }
-
-  function openDemo() {
-    setWorkspace(DEMO_WORKSPACE);
-    setEmail(DEMO_EMAIL);
-    setPassword(DEMO_PASSWORD);
-    void enter(DEMO_WORKSPACE, DEMO_EMAIL, DEMO_PASSWORD);
   }
 
   function handleSubmit(event: FormEvent) {
@@ -140,39 +133,6 @@ export function LoginPage() {
           )}
         </button>
       </form>
-
-      {demoAvailable && (
-        <>
-          <div className="my-4 flex items-center gap-3 text-[11px] uppercase tracking-[0.08em] text-[#646d7e]">
-            <span className="h-px flex-1 bg-white/[0.07]" />
-            or
-            <span className="h-px flex-1 bg-white/[0.07]" />
-          </div>
-          <section aria-label="Demo account" className="rounded-xl border border-white/[0.1] bg-white/[0.03] p-3.5">
-            <dl className="grid grid-cols-[auto_1fr] gap-x-4 gap-y-1 text-[12.5px]">
-              {[
-                ["Workspace", DEMO_WORKSPACE],
-                ["Email", DEMO_EMAIL],
-                ["Password", DEMO_PASSWORD],
-              ].map(([label, value]) => (
-                <Fragment key={label}>
-                  <dt className="text-[#9aa3b2]">{label}</dt>
-                  <dd className="select-all font-mono text-white">{value}</dd>
-                </Fragment>
-              ))}
-            </dl>
-            <button
-              type="button"
-              onClick={openDemo}
-              disabled={submitting}
-              className="mt-3 flex h-10 w-full cursor-pointer items-center justify-center gap-2 rounded-xl border border-white/[0.1] bg-white/[0.03] text-[13.5px] font-medium text-white transition-colors duration-150 hover:bg-white/[0.07] disabled:cursor-not-allowed disabled:opacity-60"
-            >
-              <PlayCircle className="h-4 w-4 text-[#A4E638]" />
-              Open the demo
-            </button>
-          </section>
-        </>
-      )}
     </AuthShell>
   );
 }
